@@ -1,7 +1,7 @@
 {
   "name": "asman-cinema",
   "version": "1.0.0",
-  "description": "Asman Cinema — local cinema website for Bishkek, Kyrgyzstan. Full-stack app with ticket booking, payments, auth, and IMDB Top 250.",
+  "description": "Asman Cinema \u2014 local cinema website for Bishkek, Kyrgyzstan. Full-stack app with ticket booking, payments, auth, and IMDB Top 250.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,5 +12,8 @@
     "ejs": "^3.1.10",
     "express": "^4.21.2",
     "express-session": "^1.18.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   }
 }
