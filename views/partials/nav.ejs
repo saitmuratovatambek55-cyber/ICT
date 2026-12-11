@@ -20,6 +20,9 @@
       <a class="nav-link <%= path.startsWith('/movies') ? 'active' : '' %>" href="/movies">Now Showing</a>
       <a class="nav-link <%= path.startsWith('/top250') ? 'active' : '' %>" href="/top250">Top 250</a>
       <a class="nav-link <%= path.startsWith('/tickets') ? 'active' : '' %>" href="/tickets">My Tickets</a>
+      <% if (currentUser && currentUser.role === 'admin') { %>
+        <a class="nav-link <%= path.startsWith('/admin') ? 'active' : '' %>" href="/admin">Admin</a>
+      <% } %>
     </nav>
 
     <div class="nav-actions">

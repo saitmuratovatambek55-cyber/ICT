@@ -1,0 +1,78 @@
+<%- include('../partials/head', { pageTitle: 'Add Showtime' }) %>
+<body>
+  <%- include('../partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <a class="back-link" href="/admin/showtimes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back to showtimes
+      </a>
+      <p class="eyebrow">Admin panel</p>
+      <h1 class="page-title">Add a <span class="italic">showtime.</span></h1>
+      <p class="page-lead">Schedule a new screening for a film. Customers will be able to book seats right away.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 860px;">
+      <% if (error) { %>
+        <div class="inline-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="/admin/showtimes" method="POST" class="payment-card" style="max-width: 100%;">
+        <div class="field">
+          <label class="input-label" for="movie_id">Film *</label>
+          <select class="input" id="movie_id" name="movie_id" required>
+            <option value="">Select a film...</option>
+            <% movies.forEach(m => { %>
+              <option value="<%= m.id %>" <%= String(form.movie_id || '') === String(m.id) ? 'selected' : '' %>><%= m.title %> (<%= m.year %>)</option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="show_date">Date *</label>
+            <input class="input" id="show_date" name="show_date" type="date" required value="<%= form.show_date || today %>">
+          </div>
+          <div class="field">
+            <label class="input-label" for="show_time">Time *</label>
+            <input class="input" id="show_time" name="show_time" type="time" required value="<%= form.show_time || '19:00' %>">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="hall">Hall *</label>
+            <input class="input" id="hall" name="hall" required value="<%= form.hall || 'Hall 1 — Grand' %>" placeholder="Hall 1 — Grand" list="hall-options">
+            <datalist id="hall-options">
+              <option value="Hall 1 — Grand"></option>
+              <option value="Hall 2 — Cozy"></option>
+              <option value="Hall 3 — IMAX"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label class="input-label" for="price_kgs">Ticket price (KGS) *</label>
+            <input class="input" id="price_kgs" name="price_kgs" type="number" min="0" required value="<%= form.price_kgs || '' %>" placeholder="350">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="total_seats">Total seats</label>
+          <input class="input" id="total_seats" name="total_seats" type="number" min="1" max="200" value="<%= form.total_seats || 48 %>" placeholder="48">
+          <p class="input-hint">Default is 48 (6 rows × 8 seats), which matches the seat map.</p>
+        </div>
+
+        <div style="display:flex; gap: 12px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary">Create showtime</button>
+          <a class="btn btn-outline" href="/admin/showtimes">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <%- include('../partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

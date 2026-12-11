@@ -48,6 +48,12 @@ app.use(session({
 
 // Expose current user + helpers to all templates
 app.use((req, res, next) => {
+  if (req.session && req.session.user && !req.session.user.role) {
+    try {
+      const row = db.prepare('SELECT role FROM users WHERE id = ?').get(req.session.user.id);
+      if (row) req.session.user.role = row.role || 'user';
+    } catch (_) {}
+  }
   res.locals.currentUser = req.session.user || null;
   res.locals.path = req.path;
   // Small helper for formatting KGS
@@ -86,9 +92,24 @@ function requireAuth(req, res, next) {
   return res.redirect('/welcome');
 }
 
+function requireAdmin(req, res, next) {
+  const user = req.session && req.session.user;
+  if (!user) return res.redirect('/welcome');
+  if (user.role === 'admin') return next();
+  // Fallback: refresh role from DB for older sessions.
+  try {
+    const row = db.prepare('SELECT role FROM users WHERE id = ?').get(user.id);
+    if (row && row.role === 'admin') {
+      req.session.user.role = 'admin';
+      return next();
+    }
+  } catch (_) {}
+  return res.status(403).render('404', { message: 'You do not have access to this page.' });
+}
+
 function sanitizeUser(row) {
   if (!row) return null;
-  return { id: row.id, name: row.name, email: row.email, phone: row.phone, created_at: row.created_at };
+  return { id: row.id, name: row.name, email: row.email, phone: row.phone, role: row.role || 'user', created_at: row.created_at };
 }
 
 function makeRef() {
@@ -554,6 +575,212 @@ app.get('/profile', requireAuth, (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, name: 'Asman Cinema', time: new Date().toISOString() });
 });
+
+// ---------- Admin ----------
+app.get('/admin', requireAuth, requireAdmin, (req, res) => {
+  const stats = {
+    movies: db.prepare('SELECT COUNT(*) AS c FROM movies').get().c,
+    showtimes: db.prepare('SELECT COUNT(*) AS c FROM showtimes').get().c,
+    bookings: db.prepare('SELECT COUNT(*) AS c FROM bookings').get().c,
+    users: db.prepare('SELECT COUNT(*) AS c FROM users').get().c,
+    tickets_sold: db.prepare("SELECT COALESCE(SUM(seat_count),0) AS c FROM bookings WHERE status = 'confirmed'").get().c,
+    revenue: db.prepare("SELECT COALESCE(SUM(total_price_kgs),0) AS c FROM bookings WHERE status = 'confirmed'").get().c,
+  };
+  const recentBookings = db.prepare(`
+    SELECT b.id, b.seat_count, b.total_price_kgs, b.status, b.created_at,
+           u.name AS customer_name,
+           m.title AS movie_title,
+           s.show_date, s.show_time,
+           p.transaction_ref
+    FROM bookings b
+    JOIN users u ON u.id = b.user_id
+    JOIN showtimes s ON s.id = b.showtime_id
+    JOIN movies m ON m.id = s.movie_id
+    LEFT JOIN payments p ON p.booking_id = b.id
+    ORDER BY b.created_at DESC
+    LIMIT 12
+  `).all();
+  res.render('admin/dashboard', { stats, recentBookings });
+});
+
+function parseMovieForm(body) {
+  return {
+    title: (body.title || '').trim(),
+    original_title: (body.original_title || '').trim(),
+    description: (body.description || '').trim(),
+    poster_url: (body.poster_url || '').trim(),
+    backdrop_url: (body.backdrop_url || '').trim() || null,
+    genre: (body.genre || '').trim(),
+    duration_minutes: parseInt(body.duration_minutes, 10),
+    year: parseInt(body.year, 10),
+    rating: body.rating === '' || body.rating === undefined ? null : parseFloat(body.rating),
+    director: (body.director || '').trim(),
+    cast: (body.cast || '').trim(),
+    language: (body.language || '').trim(),
+    country: (body.country || '').trim(),
+    is_kyrgyz: body.is_kyrgyz ? 1 : 0,
+    is_featured: body.is_featured ? 1 : 0,
+    is_now_showing: body.is_now_showing ? 1 : 0,
+    price_kgs: parseInt(body.price_kgs, 10),
+  };
+}
+
+function validateMovie(m) {
+  if (!m.title || m.title.length < 2) return 'Title is required.';
+  if (!m.description) return 'Description is required.';
+  if (!m.poster_url) return 'Poster URL is required.';
+  if (!m.genre) return 'Genre is required.';
+  if (!Number.isFinite(m.year) || m.year < 1900 || m.year > 2100) return 'Year must be valid.';
+  if (!Number.isFinite(m.duration_minutes) || m.duration_minutes <= 0) return 'Duration must be a positive number.';
+  if (!Number.isFinite(m.price_kgs) || m.price_kgs < 0) return 'Price must be 0 or more.';
+  if (m.rating !== null && (!Number.isFinite(m.rating) || m.rating < 0 || m.rating > 10)) return 'Rating must be between 0 and 10.';
+  return null;
+}
+
+app.get('/admin/movies', requireAuth, requireAdmin, (req, res) => {
+  const movies = db.prepare('SELECT * FROM movies ORDER BY created_at DESC, id DESC').all();
+  res.render('admin/movies', { movies, notice: req.query.notice || null });
+});
+
+app.get('/admin/movies/new', requireAuth, requireAdmin, (req, res) => {
+  res.render('admin/movie_form', {
+    movie: { is_now_showing: 1 },
+    error: null,
+    formAction: '/admin/movies',
+    pageHeading: 'Add a new film.',
+    submitLabel: 'Create film',
+  });
+});
+
+app.post('/admin/movies', requireAuth, requireAdmin, (req, res) => {
+  const movie = parseMovieForm(req.body);
+  const err = validateMovie(movie);
+  if (err) {
+    return res.status(400).render('admin/movie_form', {
+      movie,
+      error: err,
+      formAction: '/admin/movies',
+      pageHeading: 'Add a new film.',
+      submitLabel: 'Create film',
+    });
+  }
+  const info = db.prepare(`
+    INSERT INTO movies
+      (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
+       rating, director, cast, language, country, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+    VALUES
+      (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
+       @rating, @director, @cast, @language, @country, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+  `).run(movie);
+  return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film created successfully.'));
+});
+
+app.get('/admin/movies/:id/edit', requireAuth, requireAdmin, (req, res) => {
+  const movie = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
+  if (!movie) return res.status(404).render('404', { message: 'Movie not found.' });
+  res.render('admin/movie_form', {
+    movie,
+    error: null,
+    formAction: `/admin/movies/${movie.id}`,
+    pageHeading: 'Edit film.',
+    submitLabel: 'Save changes',
+  });
+});
+
+app.post('/admin/movies/:id', requireAuth, requireAdmin, (req, res) => {
+  const existing = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).render('404', { message: 'Movie not found.' });
+  const movie = parseMovieForm(req.body);
+  const err = validateMovie(movie);
+  if (err) {
+    return res.status(400).render('admin/movie_form', {
+      movie: { ...movie, id: existing.id },
+      error: err,
+      formAction: `/admin/movies/${existing.id}`,
+      pageHeading: 'Edit film.',
+      submitLabel: 'Save changes',
+    });
+  }
+  db.prepare(`
+    UPDATE movies SET
+      title=@title, original_title=@original_title, description=@description, poster_url=@poster_url,
+      backdrop_url=@backdrop_url, genre=@genre, duration_minutes=@duration_minutes, year=@year,
+      rating=@rating, director=@director, cast=@cast, language=@language, country=@country,
+      is_kyrgyz=@is_kyrgyz, is_featured=@is_featured, is_now_showing=@is_now_showing, price_kgs=@price_kgs
+    WHERE id=@id
+  `).run({ ...movie, id: existing.id });
+  return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film updated.'));
+});
+
+app.post('/admin/movies/:id/delete', requireAuth, requireAdmin, (req, res) => {
+  db.prepare('DELETE FROM movies WHERE id = ?').run(req.params.id);
+  return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film deleted.'));
+});
+
+app.get('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
+  const selectedMovieId = req.query.movie_id || '';
+  const movies = db.prepare('SELECT id, title, year FROM movies ORDER BY title ASC').all();
+  let sql = `
+    SELECT s.*, m.title AS movie_title,
+      (s.total_seats - COALESCE((SELECT COUNT(*) FROM booking_seats bs WHERE bs.showtime_id = s.id), 0)) AS seats_left
+    FROM showtimes s
+    JOIN movies m ON m.id = s.movie_id
+  `;
+  const params = [];
+  if (selectedMovieId) { sql += ' WHERE s.movie_id = ?'; params.push(selectedMovieId); }
+  sql += ' ORDER BY s.show_date ASC, s.show_time ASC';
+  const showtimes = db.prepare(sql).all(...params);
+  res.render('admin/showtimes', { showtimes, movies, selectedMovieId, notice: req.query.notice || null });
+});
+
+app.get('/admin/showtimes/new', requireAuth, requireAdmin, (req, res) => {
+  const movies = db.prepare('SELECT id, title, year, price_kgs FROM movies ORDER BY title ASC').all();
+  res.render('admin/showtime_form', { movies, form: {}, error: null });
+});
+
+app.post('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
+  const movies = db.prepare('SELECT id, title, year, price_kgs FROM movies ORDER BY title ASC').all();
+  const form = {
+    movie_id: req.body.movie_id,
+    show_date: (req.body.show_date || '').trim(),
+    show_time: (req.body.show_time || '').trim(),
+    hall: (req.body.hall || '').trim(),
+    price_kgs: req.body.price_kgs,
+    total_seats: req.body.total_seats || 48,
+  };
+
+  const movie = db.prepare('SELECT id FROM movies WHERE id = ?').get(form.movie_id);
+  if (!movie) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Please select a valid film.' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.show_date)) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Please provide a valid date.' });
+  if (!/^\d{2}:\d{2}$/.test(form.show_time)) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Please provide a valid time.' });
+  if (!form.hall) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Hall is required.' });
+  const price = parseInt(form.price_kgs, 10);
+  const totalSeats = parseInt(form.total_seats, 10);
+  if (!Number.isFinite(price) || price < 0) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Price must be 0 or more.' });
+  if (!Number.isFinite(totalSeats) || totalSeats < 1 || totalSeats > 200) return res.status(400).render('admin/showtime_form', { movies, form, error: 'Total seats must be between 1 and 200.' });
+
+  db.prepare(`
+    INSERT INTO showtimes (movie_id, show_date, show_time, hall, price_kgs, total_seats)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(form.movie_id, form.show_date, form.show_time, form.hall, price, totalSeats);
+
+  return res.redirect('/admin/showtimes?notice=' + encodeURIComponent('Showtime created.'));
+});
+
+app.post('/admin/showtimes/:id/delete', requireAuth, requireAdmin, (req, res) => {
+  const st = db.prepare('SELECT id FROM showtimes WHERE id = ?').get(req.params.id);
+  if (st) {
+    const tx = db.transaction(() => {
+      db.prepare('DELETE FROM booking_seats WHERE showtime_id = ?').run(st.id);
+      db.prepare('DELETE FROM payments WHERE booking_id IN (SELECT id FROM bookings WHERE showtime_id = ?)').run(st.id);
+      db.prepare('DELETE FROM bookings WHERE showtime_id = ?').run(st.id);
+      db.prepare('DELETE FROM showtimes WHERE id = ?').run(st.id);
+    });
+    tx();
+  }
+  return res.redirect('/admin/showtimes?notice=' + encodeURIComponent('Showtime deleted.'));
+});
+
 
 // ---------- 404 ----------
 app.use((req, res) => {

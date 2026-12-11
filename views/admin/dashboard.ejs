@@ -1,0 +1,102 @@
+<%- include('../partials/head', { pageTitle: 'Admin Dashboard' }) %>
+<body>
+  <%- include('../partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">Admin panel</p>
+      <h1 class="page-title">Cinema <span class="italic">dashboard.</span></h1>
+      <p class="page-lead">Manage films, showtimes, and see how Asman Cinema is doing.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom: 32px;">
+        <a class="btn btn-primary btn-small" href="/admin/movies/new">+ Add film</a>
+        <a class="btn btn-outline btn-small" href="/admin/showtimes/new">+ Add showtime</a>
+        <a class="btn btn-ghost btn-small" href="/admin/movies">Manage films</a>
+        <a class="btn btn-ghost btn-small" href="/admin/showtimes">Manage showtimes</a>
+      </div>
+
+      <div class="stats-grid" style="margin-bottom: 32px;">
+        <div class="stat-card">
+          <p class="stat-label">Films on screen</p>
+          <p class="stat-value"><%= stats.movies %></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Showtimes</p>
+          <p class="stat-value"><%= stats.showtimes %></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Bookings</p>
+          <p class="stat-value"><%= stats.bookings %></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Users</p>
+          <p class="stat-value"><%= stats.users %></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Tickets sold</p>
+          <p class="stat-value"><%= stats.tickets_sold %></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Revenue</p>
+          <p class="stat-value gold"><%= formatKgs(stats.revenue) %> <span style="font-size:16px; color:#A8A9A6;">som</span></p>
+        </div>
+      </div>
+
+      <div class="section-heading" style="margin-bottom: 20px;">
+        <div class="section-heading-left">
+          <p class="eyebrow">Recent bookings</p>
+          <h2 class="section-title" style="font-size: 36px;">Latest <span class="italic">tickets.</span></h2>
+        </div>
+      </div>
+
+      <% if (recentBookings.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 9a3 3 0 1 0 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 0 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"/></svg>
+          </div>
+          <h2 class="empty-title">No bookings yet</h2>
+          <p class="empty-text">When customers book tickets, they will appear here.</p>
+        </div>
+      <% } else { %>
+        <div class="top250-table-wrap">
+          <table class="top250-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Customer</th>
+                <th>Film</th>
+                <th>Showtime</th>
+                <th>Seats</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% recentBookings.forEach(b => { %>
+                <tr>
+                  <td style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #CFCBC4;"><%= b.transaction_ref || ('#' + b.id) %></td>
+                  <td><%= b.customer_name %></td>
+                  <td><%= b.movie_title %></td>
+                  <td style="white-space:nowrap;"><%= b.show_date %> <%= b.show_time %></td>
+                  <td><%= b.seat_count %></td>
+                  <td style="white-space:nowrap;"><%= formatKgs(b.total_price_kgs) %> som</td>
+                  <td>
+                    <span class="ticket-status <%= b.status === 'confirmed' ? 'confirmed' : 'pending' %>"><%= b.status %></span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <%- include('../partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

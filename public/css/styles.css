@@ -2235,3 +2235,18 @@ select.input option { background: #14171C; color: var(--paper); }
   .ticket-card { border: 1px solid #ccc; background: #fff; }
   .ticket-detail-value, .ticket-ref, .summary-row span:last-child { color: #222; }
 }
+
+/* ---------- Admin / booking visual polish ---------- */
+.booking-panel .screen-wrap { max-width: 560px; }
+.screen-bar {
+  height: 12px;
+  box-shadow: 0 8px 40px rgba(217,168,91,0.30), 0 2px 8px rgba(217,168,91,0.25);
+}
+.seat-map {
+  padding: 18px 10px 8px;
+  background: linear-gradient(180deg, rgba(217,168,91,0.03) 0%, rgba(0,0,0,0) 30%);
+  border-radius: 8px;
+}
+.seat.selected {
+  transform: translateY(-1px);
+}
