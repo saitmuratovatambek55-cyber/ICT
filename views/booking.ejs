@@ -1,0 +1,229 @@
+<%- include('partials/head', { pageTitle: 'Choose seats — ' + showtime.title }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <%
+    function friendlyDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    const rows = ['A','B','C','D','E','F'];
+    const cols = [1,2,3,4,5,6,7,8];
+    const takenSet = new Set(taken);
+  %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <a class="back-link" href="/movies/<%= showtime.movie_id %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back to film
+      </a>
+      <p class="eyebrow">Book tickets</p>
+      <h1 class="page-title">Choose your <span class="italic">seats.</span></h1>
+      <p class="page-lead"><%= showtime.title %> · <%= friendlyDate(showtime.show_date) %> · <%= showtime.show_time %> · <%= showtime.hall %></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="booking-layout">
+        <div class="booking-panel">
+          <h2 class="panel-title">Select your seats</h2>
+          <p class="panel-sub">Click on available seats to select them. You can book up to 10 seats per order.</p>
+
+          <div class="screen-wrap">
+            <div class="screen-bar"></div>
+            <p class="screen-label">Screen</p>
+          </div>
+
+          <div class="seat-map" id="seatMap" aria-label="Seat map">
+            <% rows.forEach(row => { %>
+              <div class="seat-row">
+                <span class="seat-row-label"><%= row %></span>
+                <% cols.forEach(col => {
+                     const label = row + col;
+                     const isTaken = takenSet.has(label);
+                     const isGap = (col === 4); // small aisle gap after 4
+                %>
+                  <button
+                    type="button"
+                    class="seat <%= isTaken ? 'taken' : '' %>"
+                    data-seat="<%= label %>"
+                    aria-label="Seat <%= label %> <%= isTaken ? '(taken)' : '(available)' %>"
+                    aria-pressed="false"
+                    <%= isTaken ? 'disabled' : '' %>
+                  ><%= col %></button>
+                  <% if (isGap) { %><span class="seat-gap" aria-hidden="true"></span><% } %>
+                <% }) %>
+                <span class="seat-row-label"><%= row %></span>
+              </div>
+            <% }) %>
+          </div>
+
+          <div class="seat-legend">
+            <span class="legend-item"><span class="legend-swatch"></span> Available</span>
+            <span class="legend-item"><span class="legend-swatch selected"></span> Selected</span>
+            <span class="legend-item"><span class="legend-swatch taken"></span> Taken</span>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-movie">
+            <img class="summary-poster" src="<%= showtime.poster_url %>" alt="<%= showtime.title %> poster">
+            <div class="summary-movie-info">
+              <h2 class="summary-movie-title"><%= showtime.title %></h2>
+              <p class="summary-movie-meta">
+                <%= showtime.genre %><br>
+                <%= showtime.duration_minutes %> min · <%= showtime.language %>
+              </p>
+            </div>
+          </div>
+
+          <div class="summary-rows">
+            <div class="summary-row">
+              <span>Date</span>
+              <span><%= friendlyDate(showtime.show_date) %></span>
+            </div>
+            <div class="summary-row">
+              <span>Time</span>
+              <span><%= showtime.show_time %></span>
+            </div>
+            <div class="summary-row">
+              <span>Hall</span>
+              <span><%= showtime.hall %></span>
+            </div>
+            <div class="summary-row">
+              <span>Ticket price</span>
+              <span><%= formatKgs(showtime.price_kgs) %> som</span>
+            </div>
+            <div class="summary-row">
+              <span>Seats</span>
+              <span id="summarySeats" class="summary-seats-empty">None selected</span>
+            </div>
+          </div>
+
+          <div class="summary-total">
+            <span class="summary-total-label">Total</span>
+            <span class="summary-total-value" id="summaryTotal">0 som</span>
+          </div>
+
+          <div id="bookingError" class="form-message error" style="display:none;"></div>
+
+          <button type="button" class="btn btn-primary btn-block" id="continueBtn" disabled>
+            Continue to payment
+          </button>
+
+          <p class="summary-note">You'll review your order and pay on the next step. Seats are reserved once payment is completed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+  <script>
+    (function () {
+      const PRICE = <%= Number(showtime.price_kgs) %>;
+      const SHOWTIME_ID = <%= Number(showtime.id) %>;
+      const selected = new Set();
+      const maxSeats = 10;
+
+      const seats = Array.from(document.querySelectorAll('.seat:not(.taken)'));
+      const summarySeats = document.getElementById('summarySeats');
+      const summaryTotal = document.getElementById('summaryTotal');
+      const continueBtn = document.getElementById('continueBtn');
+      const errorBox = document.getElementById('bookingError');
+
+      function formatKgs(n) { return Number(n).toLocaleString('en-US'); }
+
+      function render() {
+        const arr = Array.from(selected).sort();
+        if (arr.length === 0) {
+          summarySeats.textContent = 'None selected';
+          summarySeats.classList.add('summary-seats-empty');
+        } else {
+          summarySeats.textContent = arr.join(', ');
+          summarySeats.classList.remove('summary-seats-empty');
+        }
+        summaryTotal.textContent = formatKgs(arr.length * PRICE) + ' som';
+        continueBtn.disabled = arr.length === 0;
+        continueBtn.textContent = arr.length === 0
+          ? 'Continue to payment'
+          : 'Continue to payment · ' + arr.length + ' seat' + (arr.length === 1 ? '' : 's');
+      }
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+      }
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      seats.forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearError();
+          const seat = btn.dataset.seat;
+          if (selected.has(seat)) {
+            selected.delete(seat);
+            btn.classList.remove('selected');
+            btn.setAttribute('aria-pressed', 'false');
+          } else {
+            if (selected.size >= maxSeats) {
+              showError('You can book up to ' + maxSeats + ' seats per order.');
+              return;
+            }
+            selected.add(seat);
+            btn.classList.add('selected');
+            btn.setAttribute('aria-pressed', 'true');
+          }
+          render();
+        });
+      });
+
+      continueBtn.addEventListener('click', async () => {
+        clearError();
+        const arr = Array.from(selected).sort();
+        if (arr.length === 0) return;
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Reserving seats...';
+        try {
+          const res = await fetch('/api/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ showtimeId: SHOWTIME_ID, seats: arr })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showError(data.error || 'Could not reserve seats. Please try again.');
+            continueBtn.disabled = false;
+            render();
+            // If there were seat conflicts, mark them taken in the UI
+            if (data.conflicts && Array.isArray(data.conflicts)) {
+              data.conflicts.forEach(seat => {
+                const btn = document.querySelector('.seat[data-seat="' + seat + '"]');
+                if (btn) {
+                  btn.classList.remove('selected');
+                  btn.classList.add('taken');
+                  btn.disabled = true;
+                  selected.delete(seat);
+                }
+              });
+              render();
+            }
+            return;
+          }
+          window.location.href = data.redirect;
+        } catch (err) {
+          showError('Network error. Please check your connection and try again.');
+          continueBtn.disabled = false;
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

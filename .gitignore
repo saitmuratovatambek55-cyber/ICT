@@ -1,0 +1,15 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+.env
+.env.*
+!.env.example
+data/cinema.db
+data/cinema.db-shm
+data/cinema.db-wal
+data/sessions.db
+data/sessions.db-shm
+data/sessions.db-wal
+*.sqlite
+*.sqlite3
+/tmp/

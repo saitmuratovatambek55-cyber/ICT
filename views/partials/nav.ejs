@@ -1,0 +1,39 @@
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="/" aria-label="Asman Cinema home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L13.8 8.2L20 10L13.8 11.8L12 18L10.2 11.8L4 10L10.2 8.2L12 2Z" fill="currentColor" opacity="0.9"/>
+          <path d="M19 15L19.9 18.1L23 19L19.9 19.9L19 23L18.1 19.9L15 19L18.1 18.1L19 15Z" fill="currentColor" opacity="0.55"/>
+          <path d="M4.5 16L5.2 18.3L7.5 19L5.2 19.7L4.5 22L3.8 19.7L1.5 19L3.8 18.3L4.5 16Z" fill="currentColor" opacity="0.35"/>
+        </svg>
+      </span>
+      <span class="brand-name">Asman <span class="brand-light">Cinema</span></span>
+    </a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <span></span><span></span>
+    </button>
+
+    <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+      <a class="nav-link <%= path === '/' ? 'active' : '' %>" href="/">Home</a>
+      <a class="nav-link <%= path.startsWith('/movies') ? 'active' : '' %>" href="/movies">Now Showing</a>
+      <a class="nav-link <%= path.startsWith('/top250') ? 'active' : '' %>" href="/top250">Top 250</a>
+      <a class="nav-link <%= path.startsWith('/tickets') ? 'active' : '' %>" href="/tickets">My Tickets</a>
+    </nav>
+
+    <div class="nav-actions">
+      <% if (currentUser) { %>
+        <a class="nav-user" href="/profile" title="Profile">
+          <span class="nav-user-avatar" aria-hidden="true"><%= currentUser.name.charAt(0).toUpperCase() %></span>
+          <span class="nav-user-name"><%= currentUser.name.split(' ')[0] %></span>
+        </a>
+        <form action="/logout" method="POST" class="nav-logout-form">
+          <button type="submit" class="btn btn-ghost btn-small">Sign out</button>
+        </form>
+      <% } else { %>
+        <a class="btn btn-primary btn-small" href="/welcome">Sign in</a>
+      <% } %>
+    </div>
+  </div>
+</header>

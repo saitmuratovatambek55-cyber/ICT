@@ -1,0 +1,65 @@
+<%- include('partials/head', { pageTitle: 'Profile' }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">Your account</p>
+      <h1 class="page-title">Hello, <span class="italic"><%= user.name.split(' ')[0] %>.</span></h1>
+      <p class="page-lead">Manage your account and see your Asman Cinema story so far.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="profile-layout">
+        <div class="profile-card">
+          <div class="profile-avatar"><%= user.name.charAt(0).toUpperCase() %></div>
+          <h2 class="profile-name"><%= user.name %></h2>
+          <p class="profile-email"><%= user.email %></p>
+          <% if (user.phone) { %>
+            <p class="profile-phone"><%= user.phone %></p>
+          <% } else { %>
+            <p class="profile-phone" style="color:#6E747E;">No phone number added</p>
+          <% } %>
+          <div class="profile-meta">
+            <span>Member since <%= new Date(user.created_at + 'Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %></span>
+          </div>
+          <form action="/logout" method="POST" style="margin-top: 24px;">
+            <button type="submit" class="btn btn-outline btn-small">Sign out</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <p class="stat-label">Bookings</p>
+              <p class="stat-value"><%= stats.total_bookings %></p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Seats booked</p>
+              <p class="stat-value"><%= stats.total_seats %></p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Total spent</p>
+              <p class="stat-value gold"><%= formatKgs(stats.total_spent) %> <span style="font-size:16px; color:#A8A9A6;">som</span></p>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3 class="info-card-title">Your next cinema night</h3>
+            <p class="info-card-text">Ready for another story? Browse what's on at Asman Cinema and book your seats in a few taps.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <a class="btn btn-primary btn-small" href="/movies">Browse films</a>
+              <a class="btn btn-outline btn-small" href="/tickets">View my tickets</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>
