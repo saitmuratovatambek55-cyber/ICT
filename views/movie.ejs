@@ -7,10 +7,13 @@
       const d = new Date(dateStr + 'T00:00:00');
       const todayD = new Date(today + 'T00:00:00');
       const diffDays = Math.round((d - todayD) / 86400000);
-      const label = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-      if (diffDays === 0) return { main: 'Today', sub: label };
-      if (diffDays === 1) return { main: 'Tomorrow', sub: label };
-      return { main: d.toLocaleDateString('en-GB', { weekday: 'long' }), sub: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) };
+      const locale = lang === 'ky' ? 'ky-KG' : (lang === 'ru' ? 'ru-RU' : 'en-GB');
+      const label = d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+      const todayWord = lang === 'ky' ? 'Бүгүн' : (lang === 'ru' ? 'Сегодня' : 'Today');
+      const tomorrowWord = lang === 'ky' ? 'Эртең' : (lang === 'ru' ? 'Завтра' : 'Tomorrow');
+      if (diffDays === 0) return { main: todayWord, sub: label };
+      if (diffDays === 1) return { main: tomorrowWord, sub: label };
+      return { main: d.toLocaleDateString(locale, { weekday: 'long' }), sub: d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) };
     }
   %>
 
@@ -28,12 +31,12 @@
       <div class="movie-detail-content">
         <a class="back-link" href="/movies">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-          Back to all films
+          <%= t('back_to_movies') %>
         </a>
 
         <div class="detail-badges">
           <% if (movie.is_kyrgyz) { %>
-            <span class="pill pill-kyrgyz">Kyrgyz Cinema</span>
+            <span class="pill pill-kyrgyz"><%= t('kyrgyz_cinema') %></span>
           <% } %>
           <span class="pill"><%= movie.genre %></span>
           <span class="pill"><%= movie.year %></span>
@@ -55,19 +58,26 @@
         </div>
 
         <p class="movie-detail-desc"><%= movie.description %></p>
+        <% if (movie.trailer_url) { %>
+          <div style="margin-bottom: 24px;">
+            <a class="btn btn-outline btn-small" href="<%= movie.trailer_url %>" target="_blank" rel="noopener noreferrer">
+              ▶ <%= lang === 'ky' ? 'Трейлер көрүү' : (lang === 'ru' ? 'Смотреть трейлер' : 'Watch trailer') %>
+            </a>
+          </div>
+        <% } %>
 
         <div class="detail-facts">
           <div>
-            <span class="fact-label">Director</span>
+            <span class="fact-label"><%= t('director') %></span>
             <span class="fact-value"><%= movie.director || '—' %></span>
           </div>
           <div>
-            <span class="fact-label">Cast</span>
+            <span class="fact-label"><%= t('cast') %></span>
             <span class="fact-value"><%= movie.cast || '—' %></span>
           </div>
           <div>
-            <span class="fact-label">Ticket price</span>
-            <span class="fact-value">from <%= formatKgs(movie.price_kgs) %> som</span>
+            <span class="fact-label"><%= t('ticket_price') %></span>
+            <span class="fact-value"><% if (Number(movie.price_kgs) === 0) { %><strong style="color:#7FB59A;"><%= formatPrice(0) %></strong><% } else { %><%= t('from') %> <%= formatKgs(movie.price_kgs) %> <%= t('som') %><% } %></span>
           </div>
         </div>
       </div>
@@ -78,9 +88,9 @@
     <div class="container">
       <div class="section-heading">
         <div class="section-heading-left">
-          <p class="eyebrow">Showtimes</p>
-          <h2 class="section-title">Choose a <span class="italic">time.</span></h2>
-          <p class="section-lead">Pick a session that suits you. Evening shows (after 18:00) include a small prime-time surcharge.</p>
+          <p class="eyebrow"><%= t('showtimes') %></p>
+          <h2 class="section-title"><%= lang === 'ky' ? 'Убакытты <span class="italic">тандаңыз.</span>' : (lang === 'ru' ? 'Выберите <span class="italic">время.</span>' : 'Choose a <span class="italic">time.</span>') %></h2>
+          <p class="section-lead"><%= lang === 'ky' ? 'Өзүңүзгө ылайыктуу сеансты тандаңыз. Кечки сеанстарга (18:00дон кийин) кичине кошумча баа колдонулат.' : (lang === 'ru' ? 'Выберите удобный сеанс. Вечерние показы (после 18:00) включают небольшую доплату.' : 'Pick a session that suits you. Evening shows (after 18:00) include a small prime-time surcharge.') %></p>
         </div>
       </div>
 
@@ -90,9 +100,9 @@
           <div class="empty-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
           </div>
-          <h2 class="empty-title">No upcoming showtimes</h2>
-          <p class="empty-text">There are no scheduled sessions for this film at the moment. Please check back soon.</p>
-          <a class="btn btn-outline" href="/movies">Browse other films</a>
+          <h2 class="empty-title"><%= t('no_showtimes') %></h2>
+          <p class="empty-text"><%= lang === 'ky' ? 'Бул фильм боюнча азырынча сеанс жок. Кийинчерээк кайра текшериңиз.' : (lang === 'ru' ? 'Для этого фильма пока нет запланированных сеансов. Загляните позже.' : 'There are no scheduled sessions for this film at the moment. Please check back soon.') %></p>
+          <a class="btn btn-outline" href="/movies"><%= t('browse_films') %></a>
         </div>
       <% } else { %>
         <% dates.forEach(dateStr => { const info = friendlyDate(dateStr); const slots = byDate[dateStr]; %>
@@ -108,8 +118,8 @@
                     <div class="showtime-time"><%= st.show_time %></div>
                     <div class="showtime-hall"><%= st.hall %></div>
                     <div class="showtime-bottom">
-                      <span class="showtime-price"><%= formatKgs(st.price_kgs) %> som</span>
-                      <span class="showtime-seats soldout">Sold out</span>
+                      <span class="showtime-price"><% if (Number(st.price_kgs) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(st.price_kgs) %> <%= t('som') %><% } %></span>
+                      <span class="showtime-seats soldout"><%= lang === 'ky' ? 'Орун жок' : (lang === 'ru' ? 'Мест нет' : 'Sold out') %></span>
                     </div>
                   </div>
                 <% } else { %>
@@ -117,9 +127,9 @@
                     <div class="showtime-time"><%= st.show_time %></div>
                     <div class="showtime-hall"><%= st.hall %></div>
                     <div class="showtime-bottom">
-                      <span class="showtime-price"><%= formatKgs(st.price_kgs) %> som</span>
+                      <span class="showtime-price"><% if (Number(st.price_kgs) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(st.price_kgs) %> <%= t('som') %><% } %></span>
                       <span class="showtime-seats <%= st.seats_left <= 8 ? 'low' : '' %>">
-                        <%= st.seats_left %> seat<%= st.seats_left === 1 ? '' : 's' %> left
+                        <%= st.seats_left %> <%= lang === 'ky' ? 'орун калды' : (lang === 'ru' ? 'мест осталось' : (st.seats_left === 1 ? 'seat left' : 'seats left')) %>
                       </span>
                     </div>
                   </a>

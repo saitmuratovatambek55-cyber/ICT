@@ -59,36 +59,51 @@
           <form id="paymentForm" class="payment-form" novalidate>
             <input type="hidden" name="bookingId" value="<%= booking.id %>">
 
-            <div class="field">
-              <label class="input-label" for="cardName">Cardholder name</label>
-              <input class="input" type="text" id="cardName" name="cardName" autocomplete="cc-name" placeholder="Name as on card" required>
-            </div>
-
-            <div class="field">
-              <label class="input-label" for="cardNumber">Card number</label>
-              <input class="input" type="text" id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19" required>
-              <p class="input-hint">Demo payment — no real charge is made.</p>
-            </div>
-
-            <div class="field-row">
-              <div class="field">
-                <label class="input-label" for="expiry">Expiry date</label>
-                <input class="input" type="text" id="expiry" name="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" required>
+            <% if (Number(booking.total_price_kgs) === 0) { %>
+              <div class="notice-bar" style="margin-bottom: 20px;">
+                <strong style="color:#7FB59A;"><%= formatPrice(0) %></strong> — <%= lang === 'ky' ? 'Бул сеанс акысыз. Карта талап кылынбайт.' : (lang === 'ru' ? 'Этот сеанс бесплатный. Карта не нужна.' : 'This screening is free. No card required.') %>
               </div>
               <div class="field">
-                <label class="input-label" for="cvv">CVV</label>
-                <input class="input" type="password" id="cvv" name="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" required>
+                <label class="input-label" for="cardName"><%= t('full_name') %></label>
+                <input class="input" type="text" id="cardName" name="cardName" autocomplete="name" placeholder="<%= t('full_name') %>" value="<%= currentUser ? currentUser.name : '' %>">
               </div>
-            </div>
+              <button type="submit" class="btn btn-primary btn-block" id="payBtn">
+                <%= lang === 'ky' ? 'Бекер брондоону ырастоо' : (lang === 'ru' ? 'Подтвердить бесплатное бронирование' : 'Confirm free booking') %>
+              </button>
+            <% } else { %>
+              <div class="field">
+                <label class="input-label" for="cardName"><%= lang === 'ky' ? 'Карта ээсинин аты' : (lang === 'ru' ? 'Имя владельца карты' : 'Cardholder name') %></label>
+                <input class="input" type="text" id="cardName" name="cardName" autocomplete="cc-name" placeholder="Name as on card" required>
+              </div>
 
-            <button type="submit" class="btn btn-primary btn-block" id="payBtn">
-              Pay <%= formatKgs(booking.total_price_kgs) %> som
-            </button>
+              <div class="field">
+                <label class="input-label" for="cardNumber"><%= lang === 'ky' ? 'Карта номери' : (lang === 'ru' ? 'Номер карты' : 'Card number') %></label>
+                <input class="input" type="text" id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19" required>
+                <p class="input-hint"><%= t('demo_note') %></p>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="input-label" for="expiry"><%= lang === 'ky' ? 'Жарамдуулук мөөнөтү' : (lang === 'ru' ? 'Срок действия' : 'Expiry date') %></label>
+                  <input class="input" type="text" id="expiry" name="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" required>
+                </div>
+                <div class="field">
+                  <label class="input-label" for="cvv">CVV</label>
+                  <input class="input" type="password" id="cvv" name="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" required>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="payBtn">
+                <%= t('pay') %> <%= formatKgs(booking.total_price_kgs) %> <%= t('som') %>
+              </button>
+            <% } %>
           </form>
 
+          <% if (Number(booking.total_price_kgs) !== 0) { %>
           <div class="payment-demo-note">
             <strong>Demo mode.</strong> This is a fully working checkout flow for the project demo. No real money is charged. Use any valid-looking 16-digit card number (Luhn-valid). Tip: numbers ending in <strong>0000</strong> will simulate a declined payment.
           </div>
+          <% } %>
         </div>
 
         <div class="summary-card">
@@ -106,15 +121,15 @@
 
           <div class="summary-rows">
             <div class="summary-row">
-              <span>Date</span>
+              <span><%= t('date') %></span>
               <span><%= friendlyDate(booking.show_date) %></span>
             </div>
             <div class="summary-row">
-              <span>Time</span>
+              <span><%= t('time') %></span>
               <span><%= booking.show_time %></span>
             </div>
             <div class="summary-row">
-              <span>Hall</span>
+              <span><%= t('hall') %></span>
               <span><%= booking.hall %></span>
             </div>
             <div class="summary-row">
@@ -128,11 +143,11 @@
           </div>
 
           <div class="summary-total">
-            <span class="summary-total-label">Total</span>
-            <span class="summary-total-value"><%= formatKgs(booking.total_price_kgs) %> som</span>
+            <span class="summary-total-label"><%= t('total') %></span>
+            <span class="summary-total-value"><% if (Number(booking.total_price_kgs) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(booking.total_price_kgs) %> <%= t('som') %><% } %></span>
           </div>
 
-          <p class="summary-note">Your seats are held for this booking. Complete payment to confirm your tickets.</p>
+          <p class="summary-note"><%= lang === 'ky' ? 'Орундар бул брондоо үчүн кармалды. Билеттерди тастыктоо үчүн төлөмдү аягына чыгарыңыз.' : (lang === 'ru' ? 'Места удерживаются за этим бронированием. Завершите оплату, чтобы подтвердить билеты.' : 'Your seats are held for this booking. Complete payment to confirm your tickets.') %></p>
         </div>
       </div>
     </div>
@@ -145,7 +160,8 @@
       const form = document.getElementById('paymentForm');
       const btn = document.getElementById('payBtn');
       const errorBox = document.getElementById('paymentError');
-      const totalLabel = 'Pay <%= formatKgs(booking.total_price_kgs) %> som';
+      const isFree = <%= Number(booking.total_price_kgs) === 0 ? 'true' : 'false' %>;
+      const totalLabel = isFree ? <%- JSON.stringify(lang === 'ky' ? 'Бекер брондоону ырастоо' : (lang === 'ru' ? 'Подтвердить бесплатное бронирование' : 'Confirm free booking')) %> : <%- JSON.stringify(t('pay') + ' ' + formatKgs(booking.total_price_kgs) + ' ' + t('som')) %>;
 
       function showError(msg) {
         errorBox.textContent = msg;
@@ -161,14 +177,14 @@
         e.preventDefault();
         clearError();
         btn.disabled = true;
-        btn.textContent = 'Processing payment...';
+        btn.textContent = <%- JSON.stringify(t('processing')) %>;
 
         const payload = {
           bookingId: form.bookingId.value,
-          cardName: form.cardName.value.trim(),
-          cardNumber: form.cardNumber.value.trim(),
-          expiry: form.expiry.value.trim(),
-          cvv: form.cvv.value.trim()
+          cardName: (form.cardName ? form.cardName.value.trim() : ''),
+          cardNumber: (form.cardNumber ? form.cardNumber.value.trim() : ''),
+          expiry: (form.expiry ? form.expiry.value.trim() : ''),
+          cvv: (form.cvv ? form.cvv.value.trim() : '')
         };
 
         try {
@@ -179,15 +195,15 @@
           });
           const data = await res.json();
           if (!res.ok || !data.ok) {
-            showError(data.error || 'Payment failed. Please try again.');
+            showError(data.error || <%- JSON.stringify(lang === 'ky' ? 'Төлөм ишке ашкан жок. Кайра аракет кылыңыз.' : (lang === 'ru' ? 'Оплата не прошла. Попробуйте снова.' : 'Payment failed. Please try again.')) %>);
             btn.disabled = false;
             btn.textContent = totalLabel;
             return;
           }
-          btn.textContent = 'Payment confirmed!';
+          btn.textContent = <%- JSON.stringify(t('payment_success') + '!') %>;
           window.location.href = data.redirect;
         } catch (err) {
-          showError('Network error. Please check your connection and try again.');
+          showError(<%- JSON.stringify(lang === 'ky' ? 'Тармак катасы. Байланышты текшерип, кайра аракет кылыңыз.' : (lang === 'ru' ? 'Ошибка сети. Проверьте подключение и попробуйте снова.' : 'Network error. Please check your connection and try again.')) %>);
           btn.disabled = false;
           btn.textContent = totalLabel;
         }

@@ -166,7 +166,7 @@ const CINEMA_MOVIES = [
     is_kyrgyz: 1,
     is_featured: 0,
     is_now_showing: 1,
-    price_kgs: 250,
+    price_kgs: 0,
   },
   {
     title: 'Running to the Sky',
@@ -185,7 +185,7 @@ const CINEMA_MOVIES = [
     is_kyrgyz: 1,
     is_featured: 0,
     is_now_showing: 1,
-    price_kgs: 300,
+    price_kgs: 0,
   },
   {
     title: 'Dune: Part Two',
@@ -201,6 +201,7 @@ const CINEMA_MOVIES = [
     cast: 'Timothée Chalamet, Zendaya, Rebecca Ferguson, Josh Brolin, Austin Butler',
     language: 'English',
     country: 'USA',
+    trailer_url: 'https://www.youtube.com/watch?v=Way9Dexny3w',
     is_kyrgyz: 0,
     is_featured: 0,
     is_now_showing: 1,
@@ -220,6 +221,7 @@ const CINEMA_MOVIES = [
     cast: 'Matthew McConaughey, Anne Hathaway, Jessica Chastain, Michael Caine',
     language: 'English',
     country: 'USA',
+    trailer_url: 'https://www.youtube.com/watch?v=zSWdZVtXT7E',
     is_kyrgyz: 0,
     is_featured: 0,
     is_now_showing: 1,
@@ -239,10 +241,71 @@ const CINEMA_MOVIES = [
     cast: 'Rumi Hiiragi, Miyu Irino, Mari Natsuki, Takashi Naito',
     language: 'Japanese',
     country: 'Japan',
+    trailer_url: 'https://www.youtube.com/watch?v=ByXuk9QqQkk',
     is_kyrgyz: 0,
     is_featured: 0,
     is_now_showing: 1,
     price_kgs: 350,
+  },
+  {
+    title: 'Inception',
+    original_title: 'Inception',
+    description: 'A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O. A mind-bending blockbuster from Christopher Nolan.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Sci-Fi, Thriller',
+    duration_minutes: 148,
+    year: 2010,
+    rating: 8.8,
+    director: 'Christopher Nolan',
+    cast: 'Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Tom Hardy',
+    language: 'English',
+    country: 'USA',
+    trailer_url: 'https://www.youtube.com/watch?v=YoHD9XEInc0',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 450,
+  },
+  {
+    title: 'Parasite',
+    original_title: '기생충',
+    description: 'Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan. A razor-sharp thriller from Bong Joon Ho.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BYjk1Y2U4MjQtY2ZiNS00OWQyLWI3MmYtZWUwNmRjYWRiNWNhXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Drama, Thriller',
+    duration_minutes: 132,
+    year: 2019,
+    rating: 8.5,
+    director: 'Bong Joon Ho',
+    cast: 'Song Kang-ho, Lee Sun-kyun, Cho Yeo-jeong, Choi Woo-shik',
+    language: 'Korean',
+    country: 'South Korea',
+    trailer_url: 'https://www.youtube.com/watch?v=5xH0HfJHsaY',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 400,
+  },
+  {
+    title: 'Coco',
+    original_title: 'Coco',
+    description: "Miguel, an aspiring young musician, enters the Land of the Dead to uncover the real story behind his family's history. A colourful, heartfelt Pixar adventure about memory, family, and music.",
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BMDIyM2E2NTAtMzlhNy00ZGUxLWI1NjgtZDY5MzhiMDc5NGU3XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Animation, Family, Adventure',
+    duration_minutes: 105,
+    year: 2017,
+    rating: 8.4,
+    director: 'Lee Unkrich, Adrian Molina',
+    cast: "Anthony Gonzalez, Gael García Bernal, Benjamin Bratt",
+    language: 'English / Spanish',
+    country: 'USA',
+    trailer_url: 'https://www.youtube.com/watch?v=Ga6RYejo6Hk',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 0,
   }
 ];
 
@@ -253,14 +316,14 @@ function seedMovies() {
   const insert = db.prepare(`
     INSERT INTO movies
       (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
-       rating, director, cast, language, country, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+       rating, director, cast, language, country, trailer_url, is_kyrgyz, is_featured, is_now_showing, price_kgs)
     VALUES
       (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
-       @rating, @director, @cast, @language, @country, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+       @rating, @director, @cast, @language, @country, @trailer_url, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
   `);
 
   const tx = db.transaction((rows) => {
-    for (const r of rows) insert.run(r);
+    for (const r of rows) insert.run({ trailer_url: null, ...r });
   });
   tx(CINEMA_MOVIES);
   return { seeded: true, count: CINEMA_MOVIES.length };
@@ -334,30 +397,55 @@ function seedShowtimes() {
   return { seeded: true, count: total };
 }
 
-function seedAdmin() {
-  const adminEmail = process.env.ADMIN_EMAIL || 'admin@asmancinema.kg';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-  const adminName = process.env.ADMIN_NAME || 'Asman Admin';
+function getOwnerEmail() {
+  return (process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+}
 
-  const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(adminEmail.toLowerCase());
+function isOwnerEmail(email) {
+  const owner = getOwnerEmail();
+  return !!owner && owner === String(email || '').toLowerCase().trim();
+}
+
+function seedAdmin() {
+  const ownerEmail = getOwnerEmail();
+  const password = process.env.ADMIN_PASSWORD || process.env.OWNER_PASSWORD || '';
+  const name = (process.env.ADMIN_NAME || process.env.OWNER_NAME || 'Cinema Owner').trim();
+
+  // Owner-only admin: no default public admin account is ever created.
+  // Configure OWNER_EMAIL (+ ADMIN_PASSWORD) in environment variables.
+  if (!ownerEmail) {
+    // No owner configured => no admin access for anyone.
+    db.prepare("UPDATE users SET role = 'user' WHERE role = 'admin'").run();
+    return { seeded: false, promoted: false, email: null, configured: false };
+  }
+
+  // Safety: ensure only the configured owner is admin.
+  db.prepare("UPDATE users SET role = 'user' WHERE role = 'admin' AND lower(email) != ?").run(ownerEmail);
+
+  const bcrypt = require('bcryptjs');
+  const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(ownerEmail);
   if (existing) {
     if (existing.role !== 'admin') {
       db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
-      return { seeded: false, promoted: true, email: adminEmail };
     }
-    return { seeded: false, promoted: false, email: adminEmail };
+    // Allow password reset via env (useful for first deploy / recovery).
+    if (password) {
+      const hash = bcrypt.hashSync(password, 10);
+      db.prepare('UPDATE users SET password_hash = ?, name = ? WHERE id = ?').run(hash, name, existing.id);
+    }
+    return { seeded: false, promoted: true, email: ownerEmail, configured: true };
   }
 
-  // Only create the default admin if there is no admin at all.
-  const anyAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
-  if (anyAdmin) return { seeded: false, promoted: false, email: adminEmail };
+  // Create the owner account only when a password is supplied.
+  if (!password) {
+    return { seeded: false, promoted: false, email: ownerEmail, configured: true, pending: true };
+  }
 
-  const bcrypt = require('bcryptjs');
-  const hash = bcrypt.hashSync(adminPassword, 10);
+  const hash = bcrypt.hashSync(password, 10);
   db.prepare(
     "INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'admin')"
-  ).run(adminName, adminEmail.toLowerCase(), '+996 312 55-00-11', hash);
-  return { seeded: true, promoted: false, email: adminEmail };
+  ).run(name, ownerEmail, '', hash);
+  return { seeded: true, promoted: false, email: ownerEmail, configured: true };
 }
 
 function seedAll() {
@@ -374,4 +462,4 @@ if (require.main === module) {
   console.log('Seed complete:', JSON.stringify(result, null, 2));
 }
 
-module.exports = { seedAll, seedTop250, seedMovies, seedShowtimes };
+module.exports = { seedAll, seedTop250, seedMovies, seedShowtimes, seedAdmin, getOwnerEmail, isOwnerEmail };

@@ -9,36 +9,36 @@
         </span>
         Asman Cinema
       </div>
-      <p class="footer-tagline">Stories that move you — under the Kyrgyz sky.</p>
+      <p class="footer-tagline"><%= t('footer_tagline') %></p>
       <p class="footer-address">
         Chuy Ave 168, Bishkek, Kyrgyzstan<br>
-        <span class="footer-muted">Open daily · 10:00 – 00:00</span>
+        <span class="footer-muted">10:00 – 00:00</span>
       </p>
     </div>
 
     <div class="footer-cols">
       <div class="footer-col">
-        <p class="footer-heading">Cinema</p>
-        <a href="/movies">Now Showing</a>
-        <a href="/movies?filter=kyrgyz">Kyrgyz Films</a>
-        <a href="/top250">IMDB Top 250</a>
-        <a href="/tickets">My Tickets</a>
+        <p class="footer-heading"><%= t('footer_cinema') %></p>
+        <a href="/movies"><%= t('nav_movies') %></a>
+        <a href="/movies?filter=kyrgyz"><%= t('kyrgyz_cinema') %></a>
+        <a href="/top250"><%= t('nav_top250') %></a>
+        <a href="/tickets"><%= t('nav_tickets') %></a>
       </div>
       <div class="footer-col">
-        <p class="footer-heading">Account</p>
-        <a href="/profile">Profile</a>
-        <a href="/tickets">My bookings</a>
+        <p class="footer-heading"><%= t('footer_account') %></p>
+        <a href="/profile"><%= t('profile') %></a>
+        <a href="/tickets"><%= t('my_tickets') %></a>
       </div>
       <div class="footer-col">
-        <p class="footer-heading">Contact</p>
+        <p class="footer-heading"><%= t('footer_contact') %></p>
         <p class="footer-text">+996 (312) 55-00-11</p>
         <p class="footer-text">hello@asmancinema.kg</p>
-        <p class="footer-text footer-muted">Box office: Hall 1, ground floor</p>
+        <p class="footer-text footer-muted">Bishkek, KG</p>
       </div>
     </div>
   </div>
   <div class="footer-bottom">
-    <p>© <%= new Date().getFullYear() %> Asman Cinema, Bishkek. Made with care for local cinema.</p>
-    <p class="footer-muted">Prices in KGS · Payments are processed securely (demo).</p>
+    <p>© <%= new Date().getFullYear() %> Asman Cinema. <%= t('footer_rights') %></p>
+    <p class="footer-muted">KGS · Demo</p>
   </div>
 </footer>

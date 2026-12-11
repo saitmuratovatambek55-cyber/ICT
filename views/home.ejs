@@ -20,47 +20,45 @@
 
     <div class="hero-content">
       <div class="hero-main">
-        <p class="hero-kicker">Now showing at Asman</p>
+        <p class="hero-kicker"><%= t('hero_kicker') %></p>
         <h1 class="hero-title">
-          Cinema that feels<br><span class="italic">close to home.</span>
+          <%= t('hero_title_1') %><br><span class="italic"><%= t('hero_title_2') %></span>
         </h1>
-        <p class="hero-description">
-          From Kyrgyz epics to world classics — discover what's on, pick your seats, and make tonight a movie night in the heart of Bishkek.
-        </p>
+        <p class="hero-description"><%= t('hero_description') %></p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="/movies">
-            Browse now showing
+            <%= t('browse_now_showing') %>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
-          <a class="btn btn-outline" href="/top250">Explore Top 250</a>
+          <a class="btn btn-outline" href="/top250"><%= t('explore_top250') %></a>
         </div>
         <div class="hero-meta">
           <div class="hero-meta-item">
-            <span class="hero-meta-label">Location</span>
+            <span class="hero-meta-label"><%= t('location') %></span>
             <span class="hero-meta-value">Bishkek, KG</span>
           </div>
           <div class="hero-meta-divider" aria-hidden="true"></div>
           <div class="hero-meta-item">
-            <span class="hero-meta-label">This week</span>
-            <span class="hero-meta-value"><%= featured.length %> films on screen</span>
+            <span class="hero-meta-label"><%= t('this_week') %></span>
+            <span class="hero-meta-value"><%= featured.length %> <%= t('films_on_screen') %></span>
           </div>
           <div class="hero-meta-divider" aria-hidden="true"></div>
           <div class="hero-meta-item">
-            <span class="hero-meta-label">Halls</span>
-            <span class="hero-meta-value">3 screens · cozy seats</span>
+            <span class="hero-meta-label"><%= t('halls') %></span>
+            <span class="hero-meta-value"><%= t('halls_value') %></span>
           </div>
         </div>
       </div>
 
       <% if (heroMovie) { %>
         <div class="hero-aside">
-          <span class="hero-aside-label">Featured this week</span>
+          <span class="hero-aside-label"><%= t('featured_this_week') %></span>
           <h2 class="hero-aside-title"><%= heroMovie.title %></h2>
           <p class="hero-aside-text">
             <%= heroMovie.genre %> · <%= heroMovie.year %> · <%= heroMovie.duration_minutes %> min
           </p>
           <a class="hero-aside-link" href="/movies/<%= heroMovie.id %>">
-            View film & showtimes
+            <%= t('view_film_showtimes') %>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
@@ -73,12 +71,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="section-heading-left">
-          <p class="eyebrow">Now showing</p>
-          <h2 class="section-title">On screen <span class="italic">this week.</span></h2>
-          <p class="section-lead">Fresh picks from Kyrgyz cinema alongside hand-picked world favourites. Book your seat before the lights go down.</p>
+          <p class="eyebrow"><%= t('now_showing') %></p>
+          <h2 class="section-title"><%= t('on_screen_this_week') %></h2>
+          <p class="section-lead"><%= t('home_now_lead') %></p>
         </div>
         <a class="section-link" href="/movies">
-          See all films
+          <%= t('see_all_films') %>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </div>
@@ -106,9 +104,9 @@
                 <span><%= movie.language %></span>
               </div>
               <div class="movie-card-footer">
-                <span class="movie-price">from <strong><%= formatKgs(movie.price_kgs) %></strong> som</span>
+                <span class="movie-price"><% if (Number(movie.price_kgs) === 0) { %><strong style="color:#7FB59A;"><%= formatPrice(0) %></strong><% } else { %><%= t('from') %> <strong><%= formatKgs(movie.price_kgs) %></strong> <%= t('som') %><% } %></span>
                 <a class="card-link" href="/movies/<%= movie.id %>">
-                  Book
+                  <%= t('book') %>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </a>
               </div>
@@ -124,12 +122,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="section-heading-left">
-          <p class="eyebrow">Kyrgyz Cinema Spotlight</p>
-          <h2 class="section-title">Our stories, <span class="italic">our screen.</span></h2>
-          <p class="section-lead">A home for Kyrgyz filmmaking — from beloved classics to the new voices shaping our cinema today. Every ticket supports local stories.</p>
+          <p class="eyebrow"><%= t('kyrgyz_spotlight') %></p>
+          <h2 class="section-title"><%= t('our_stories') %></h2>
+          <p class="section-lead"><%= t('spotlight_lead') %></p>
         </div>
         <a class="section-link" href="/movies?filter=kyrgyz">
-          All Kyrgyz films
+          <%= t('all_kyrgyz_films') %>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </div>
@@ -152,9 +150,9 @@
                 <span><%= movie.director %></span>
               </div>
               <div class="movie-card-footer">
-                <span class="movie-price">from <strong><%= formatKgs(movie.price_kgs) %></strong> som</span>
+                <span class="movie-price"><% if (Number(movie.price_kgs) === 0) { %><strong style="color:#7FB59A;"><%= formatPrice(0) %></strong><% } else { %><%= t('from') %> <strong><%= formatKgs(movie.price_kgs) %></strong> <%= t('som') %><% } %></span>
                 <a class="card-link" href="/movies/<%= movie.id %>">
-                  Book
+                  <%= t('book') %>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </a>
               </div>
@@ -170,12 +168,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="section-heading-left">
-          <p class="eyebrow">The Collection</p>
-          <h2 class="section-title">The IMDB <span class="italic">Top 250.</span></h2>
-          <p class="section-lead">The greatest films ever made, gathered in one place. Browse the full list, discover something new, and get inspired for your next watch.</p>
+          <p class="eyebrow"><%= t('the_collection') %></p>
+          <h2 class="section-title"><%= t('imdb_top250') %></h2>
+          <p class="section-lead"><%= t('top250_lead') %></p>
         </div>
         <a class="section-link" href="/top250">
-          View the full list
+          <%= t('view_full_list') %>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </div>

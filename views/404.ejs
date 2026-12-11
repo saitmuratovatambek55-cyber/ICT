@@ -1,4 +1,4 @@
-<%- include('partials/head', { pageTitle: 'Page not found' }) %>
+<%- include('partials/head', { pageTitle: t('not_found') }) %>
 <body>
   <%- include('partials/nav') %>
 
@@ -6,11 +6,11 @@
     <div class="notfound-inner">
       <p class="eyebrow eyebrow-center" style="justify-content:center;">Asman Cinema</p>
       <div class="notfound-code">404</div>
-      <h1 class="notfound-title">This scene is missing.</h1>
-      <p class="notfound-text"><%= message || "The page you're looking for doesn't exist or has been moved." %></p>
+      <h1 class="notfound-title"><%= t('not_found_title') %></h1>
+      <p class="notfound-text"><%= t('not_found_text') %></p>
       <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <a class="btn btn-primary" href="/">Go home</a>
-        <a class="btn btn-outline" href="/movies">Browse films</a>
+        <a class="btn btn-primary" href="/"><%= t('go_home') %></a>
+        <a class="btn btn-outline" href="/movies"><%= t('browse_films') %></a>
       </div>
     </div>
   </main>
