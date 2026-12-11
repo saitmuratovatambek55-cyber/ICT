@@ -1,0 +1,77 @@
+<%- include('../partials/head', { pageTitle: 'Manage Films' }) %>
+<body>
+  <%- include('../partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">Admin panel</p>
+      <h1 class="page-title">Manage <span class="italic">films.</span></h1>
+      <p class="page-lead">Add new films, update details, and control what's showing at Asman Cinema.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom: 28px; align-items: center; justify-content: space-between;">
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a class="btn btn-primary btn-small" href="/admin/movies/new">+ Add film</a>
+          <a class="btn btn-ghost btn-small" href="/admin">← Dashboard</a>
+        </div>
+        <p class="muted" style="font-size:14px;"><%= movies.length %> film<%= movies.length === 1 ? '' : 's' %></p>
+      </div>
+
+      <% if (notice) { %>
+        <div class="notice-bar"><%= notice %></div>
+      <% } %>
+
+      <div class="top250-table-wrap">
+        <table class="top250-table">
+          <thead>
+            <tr>
+              <th>Poster</th>
+              <th>Title</th>
+              <th>Year</th>
+              <th>Price</th>
+              <th>Flags</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% movies.forEach(m => { %>
+              <tr>
+                <td class="t-poster">
+                  <img src="<%= m.poster_url %>" alt="<%= m.title %> poster" loading="lazy">
+                </td>
+                <td class="t-title">
+                  <div class="t-title-main"><a href="/movies/<%= m.id %>"><%= m.title %></a></div>
+                  <div class="t-title-meta"><%= m.genre %> · <%= m.duration_minutes %> min</div>
+                </td>
+                <td class="t-year"><%= m.year %></td>
+                <td style="white-space:nowrap;"><%= formatKgs(m.price_kgs) %> som</td>
+                <td>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <% if (m.is_now_showing) { %><span class="pill pill-gold">Showing</span><% } %>
+                    <% if (m.is_kyrgyz) { %><span class="pill">Kyrgyz</span><% } %>
+                    <% if (m.is_featured) { %><span class="pill">Featured</span><% } %>
+                  </div>
+                </td>
+                <td style="white-space:nowrap;">
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <a class="btn btn-ghost btn-small" href="/admin/movies/<%= m.id %>/edit">Edit</a>
+                    <form action="/admin/movies/<%= m.id %>/delete" method="POST" onsubmit="return confirm('Delete this film? This will also delete its showtimes.');" style="margin:0;">
+                      <button type="submit" class="btn btn-ghost btn-small" style="color:#E07A7A;">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

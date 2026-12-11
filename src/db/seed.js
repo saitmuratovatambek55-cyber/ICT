@@ -334,11 +334,38 @@ function seedShowtimes() {
   return { seeded: true, count: total };
 }
 
+function seedAdmin() {
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@asmancinema.kg';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminName = process.env.ADMIN_NAME || 'Asman Admin';
+
+  const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(adminEmail.toLowerCase());
+  if (existing) {
+    if (existing.role !== 'admin') {
+      db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+      return { seeded: false, promoted: true, email: adminEmail };
+    }
+    return { seeded: false, promoted: false, email: adminEmail };
+  }
+
+  // Only create the default admin if there is no admin at all.
+  const anyAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
+  if (anyAdmin) return { seeded: false, promoted: false, email: adminEmail };
+
+  const bcrypt = require('bcryptjs');
+  const hash = bcrypt.hashSync(adminPassword, 10);
+  db.prepare(
+    "INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'admin')"
+  ).run(adminName, adminEmail.toLowerCase(), '+996 312 55-00-11', hash);
+  return { seeded: true, promoted: false, email: adminEmail };
+}
+
 function seedAll() {
   const top250 = seedTop250();
   const movies = seedMovies();
   const showtimes = seedShowtimes();
-  return { top250, movies, showtimes };
+  const admin = seedAdmin();
+  return { top250, movies, showtimes, admin };
 }
 
 // Run directly: `node src/db/seed.js`

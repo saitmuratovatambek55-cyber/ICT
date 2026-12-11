@@ -1,0 +1,80 @@
+<%- include('../partials/head', { pageTitle: 'Manage Showtimes' }) %>
+<body>
+  <%- include('../partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">Admin panel</p>
+      <h1 class="page-title">Manage <span class="italic">showtimes.</span></h1>
+      <p class="page-lead">Create and remove showtimes for each film. Customers can only book upcoming showtimes.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom: 28px; align-items: center; justify-content: space-between;">
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a class="btn btn-primary btn-small" href="/admin/showtimes/new">+ Add showtime</a>
+          <a class="btn btn-ghost btn-small" href="/admin">← Dashboard</a>
+        </div>
+        <p class="muted" style="font-size:14px;"><%= showtimes.length %> showtime<%= showtimes.length === 1 ? '' : 's' %></p>
+      </div>
+
+      <% if (notice) { %>
+        <div class="notice-bar"><%= notice %></div>
+      <% } %>
+
+      <form class="filters-bar" action="/admin/showtimes" method="GET" style="margin-bottom: 24px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <select class="input" name="movie_id" style="min-width: 260px;">
+            <option value="">All films</option>
+            <% movies.forEach(m => { %>
+              <option value="<%= m.id %>" <%= String(selectedMovieId) === String(m.id) ? 'selected' : '' %>><%= m.title %></option>
+            <% }) %>
+          </select>
+          <button type="submit" class="btn btn-outline btn-small">Filter</button>
+          <% if (selectedMovieId) { %><a class="btn btn-ghost btn-small" href="/admin/showtimes">Clear</a><% } %>
+        </div>
+      </form>
+
+      <div class="top250-table-wrap">
+        <table class="top250-table">
+          <thead>
+            <tr>
+              <th>Film</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Hall</th>
+              <th>Price</th>
+              <th>Seats left</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% showtimes.forEach(s => { %>
+              <tr>
+                <td class="t-title">
+                  <div class="t-title-main"><a href="/movies/<%= s.movie_id %>"><%= s.movie_title %></a></div>
+                </td>
+                <td style="white-space:nowrap;"><%= s.show_date %></td>
+                <td style="white-space:nowrap; font-family: var(--serif); font-size: 18px; color: var(--paper);"><%= s.show_time %></td>
+                <td><%= s.hall %></td>
+                <td style="white-space:nowrap;"><%= formatKgs(s.price_kgs) %> som</td>
+                <td><%= s.seats_left %> / <%= s.total_seats %></td>
+                <td>
+                  <form action="/admin/showtimes/<%= s.id %>/delete" method="POST" onsubmit="return confirm('Delete this showtime? Existing bookings will also be removed.');" style="margin:0;">
+                    <button type="submit" class="btn btn-ghost btn-small" style="color:#E07A7A;">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

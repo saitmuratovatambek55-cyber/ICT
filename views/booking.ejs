@@ -28,12 +28,19 @@
     <div class="container">
       <div class="booking-layout">
         <div class="booking-panel">
-          <h2 class="panel-title">Select your seats</h2>
-          <p class="panel-sub">Click on available seats to select them. You can book up to 10 seats per order.</p>
+          <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-bottom: 8px;">
+            <div>
+              <h2 class="panel-title">Select your seats</h2>
+              <p class="panel-sub" style="margin-bottom: 0;">Click on available seats to choose your spot. Up to 10 seats per order.</p>
+            </div>
+            <div style="padding: 10px 14px; background: rgba(217,168,91,0.08); border: 1px solid rgba(217,168,91,0.18); border-radius: 4px; font-size: 12px; color: #E8D6A8;">
+              <strong style="color:#F0E4C8;">Hall:</strong> <%= showtime.hall %>
+            </div>
+          </div>
 
-          <div class="screen-wrap">
+          <div class="screen-wrap" style="margin-top: 28px;">
             <div class="screen-bar"></div>
-            <p class="screen-label">Screen</p>
+            <p class="screen-label">Screen — front of hall</p>
           </div>
 
           <div class="seat-map" id="seatMap" aria-label="Seat map">

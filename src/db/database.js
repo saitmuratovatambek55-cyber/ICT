@@ -42,6 +42,7 @@ function initSchema() {
       email TEXT NOT NULL UNIQUE COLLATE NOCASE,
       phone TEXT,
       password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'user',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -150,5 +151,14 @@ function initSchema() {
 }
 
 initSchema();
+
+// Lightweight migration for existing databases.
+function ensureColumn(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some(c => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+ensureColumn('users', 'role', "TEXT NOT NULL DEFAULT 'user'");
 
 module.exports = { db, DB_PATH };

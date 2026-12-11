@@ -1,0 +1,126 @@
+<%- include('../partials/head', { pageTitle: pageHeading }) %>
+<body>
+  <%- include('../partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <a class="back-link" href="/admin/movies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back to films
+      </a>
+      <p class="eyebrow">Admin panel</p>
+      <h1 class="page-title"><%= pageHeading %></h1>
+      <p class="page-lead">Fill in the film details. The poster URL should be a direct image link (jpg/png/webp).</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 980px;">
+      <% if (error) { %>
+        <div class="inline-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="<%= formAction %>" method="POST" class="payment-card" style="max-width: 100%;">
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="title">Title *</label>
+            <input class="input" id="title" name="title" required value="<%= movie.title || '' %>" placeholder="Film title">
+          </div>
+          <div class="field">
+            <label class="input-label" for="original_title">Original title</label>
+            <input class="input" id="original_title" name="original_title" value="<%= movie.original_title || '' %>" placeholder="Original / local title">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="description">Description *</label>
+          <textarea class="input" id="description" name="description" rows="4" required placeholder="Short synopsis..." style="resize: vertical; min-height: 110px;"><%= movie.description || '' %></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="poster_url">Poster URL *</label>
+            <input class="input" id="poster_url" name="poster_url" required value="<%= movie.poster_url || '' %>" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label class="input-label" for="backdrop_url">Backdrop URL (optional)</label>
+            <input class="input" id="backdrop_url" name="backdrop_url" value="<%= movie.backdrop_url || '' %>" placeholder="https://...">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="genre">Genre *</label>
+            <input class="input" id="genre" name="genre" required value="<%= movie.genre || '' %>" placeholder="Drama, Comedy">
+          </div>
+          <div class="field">
+            <label class="input-label" for="director">Director</label>
+            <input class="input" id="director" name="director" value="<%= movie.director || '' %>" placeholder="Director name">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="cast">Cast</label>
+          <input class="input" id="cast" name="cast" value="<%= movie.cast || '' %>" placeholder="Actor 1, Actor 2, Actor 3">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="language">Language</label>
+            <input class="input" id="language" name="language" value="<%= movie.language || '' %>" placeholder="Kyrgyz / Russian / English">
+          </div>
+          <div class="field">
+            <label class="input-label" for="country">Country</label>
+            <input class="input" id="country" name="country" value="<%= movie.country || '' %>" placeholder="Kyrgyzstan">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="year">Year *</label>
+            <input class="input" id="year" name="year" type="number" min="1900" max="2100" required value="<%= movie.year || '' %>" placeholder="2025">
+          </div>
+          <div class="field">
+            <label class="input-label" for="duration_minutes">Duration (minutes) *</label>
+            <input class="input" id="duration_minutes" name="duration_minutes" type="number" min="1" max="500" required value="<%= movie.duration_minutes || '' %>" placeholder="120">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="input-label" for="rating">Rating (0-10)</label>
+            <input class="input" id="rating" name="rating" type="number" step="0.1" min="0" max="10" value="<%= (movie.rating !== undefined && movie.rating !== null) ? movie.rating : '' %>" placeholder="7.8">
+          </div>
+          <div class="field">
+            <label class="input-label" for="price_kgs">Base ticket price (KGS) *</label>
+            <input class="input" id="price_kgs" name="price_kgs" type="number" min="0" required value="<%= (movie.price_kgs !== undefined && movie.price_kgs !== null) ? movie.price_kgs : '350' %>" placeholder="350">
+          </div>
+        </div>
+
+        <div style="display:flex; gap: 24px; flex-wrap: wrap; margin: 8px 0 24px;">
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
+            <input type="checkbox" name="is_kyrgyz" value="1" <%= movie.is_kyrgyz ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">
+            Kyrgyz film
+          </label>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
+            <input type="checkbox" name="is_featured" value="1" <%= movie.is_featured ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">
+            Featured
+          </label>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
+            <input type="checkbox" name="is_now_showing" value="1" <%= (movie.is_now_showing === undefined ? true : !!movie.is_now_showing) ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">
+            Now showing
+          </label>
+        </div>
+
+        <div style="display:flex; gap: 12px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary"><%= submitLabel %></button>
+          <a class="btn btn-outline" href="/admin/movies">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <%- include('../partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

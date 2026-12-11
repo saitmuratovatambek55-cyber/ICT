@@ -7,6 +7,12 @@
       <p class="eyebrow">Now showing</p>
       <h1 class="page-title">What's on at <span class="italic">Asman.</span></h1>
       <p class="page-lead">Pick a film, choose a time, and book your seat. From Kyrgyz stories to world cinema — all under one roof in Bishkek.</p>
+      <% if (currentUser && currentUser.role === 'admin') { %>
+        <div style="margin-top: 24px; display:flex; gap:10px; flex-wrap:wrap;">
+          <a class="btn btn-primary btn-small" href="/admin/movies/new">+ Add film</a>
+          <a class="btn btn-outline btn-small" href="/admin/showtimes/new">+ Add showtime</a>
+        </div>
+      <% } %>
     </div>
   </section>
 
