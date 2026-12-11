@@ -1,19 +1,20 @@
-<%- include('partials/head', { pageTitle: 'My Tickets' }) %>
+<%- include('partials/head', { pageTitle: t('my_tickets_heading') }) %>
 <body>
   <%- include('partials/nav') %>
 
   <%
     function friendlyDate(dateStr) {
       const d = new Date(dateStr + 'T00:00:00');
-      return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+      const locale = lang === 'ky' ? 'ky-KG' : (lang === 'ru' ? 'ru-RU' : 'en-GB');
+      return d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
     }
   %>
 
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="eyebrow">My tickets</p>
-      <h1 class="page-title">Your cinema <span class="italic">nights.</span></h1>
-      <p class="page-lead">All your bookings in one place. Show your ticket at the entrance — we'll have your seat ready.</p>
+      <p class="eyebrow"><%= t('nav_tickets') %></p>
+      <h1 class="page-title"><%= lang === 'ky' ? 'Сиздин кино <span class="italic">кечелер.</span>' : (lang === 'ru' ? 'Ваши кино- <span class="italic">вечера.</span>' : 'Your cinema <span class="italic">nights.</span>') %></h1>
+      <p class="page-lead"><%= t('my_tickets_lead') %></p>
     </div>
   </section>
 
@@ -24,60 +25,60 @@
           <div class="empty-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 9a3 3 0 1 0 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 0 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"/></svg>
           </div>
-          <h2 class="empty-title">No tickets yet</h2>
-          <p class="empty-text">You haven't booked any tickets yet. Find a film you love and grab the best seats.</p>
-          <a class="btn btn-primary" href="/movies">Browse now showing</a>
+          <h2 class="empty-title"><%= t('no_tickets') %></h2>
+          <p class="empty-text"><%= lang === 'ky' ? 'Азырынча билет брондогон жоксуз. Жаккан фильмди тандап, ордуңузду алыңыз.' : (lang === 'ru' ? 'Вы ещё не бронировали билеты. Выберите фильм и заберите лучшие места.' : "You haven't booked any tickets yet. Find a film you love and grab the best seats.") %></p>
+          <a class="btn btn-primary" href="/movies"><%= t('browse_now_showing') %></a>
         </div>
       <% } else { %>
         <div class="tickets-list">
-          <% tickets.forEach(t => { %>
+          <% tickets.forEach(tk => { %>
             <article class="ticket-card">
-              <img class="ticket-poster" src="<%= t.poster_url %>" alt="<%= t.title %> poster" loading="lazy">
+              <img class="ticket-poster" src="<%= tk.poster_url %>" alt="<%= tk.title %> poster" loading="lazy">
               <div class="ticket-body">
                 <div class="ticket-top">
                   <div>
-                    <% if (t.is_kyrgyz) { %>
-                      <span class="pill pill-gold" style="margin-bottom: 10px;">Kyrgyz Film</span>
+                    <% if (tk.is_kyrgyz) { %>
+                      <span class="pill pill-gold" style="margin-bottom: 10px;"><%= lang === 'ky' ? 'Кыргыз тасмасы' : (lang === 'ru' ? 'Кыргызский фильм' : 'Kyrgyz Film') %></span>
                     <% } %>
                   </div>
-                  <span class="ticket-status <%= t.status === 'confirmed' ? 'confirmed' : 'pending' %>">
-                    <%= t.status === 'confirmed' ? 'Confirmed' : 'Pending payment' %>
+                  <span class="ticket-status <%= tk.status === 'confirmed' ? 'confirmed' : 'pending' %>">
+                    <%= tk.status === 'confirmed' ? t('confirmed') : t('pending') %>
                   </span>
                 </div>
-                <h2 class="ticket-movie-title"><a href="/tickets/<%= t.id %>"><%= t.title %></a></h2>
-                <% if (t.original_title && t.original_title !== t.title) { %>
-                  <p class="ticket-original"><%= t.original_title %></p>
+                <h2 class="ticket-movie-title"><a href="/tickets/<%= tk.id %>"><%= tk.title %></a></h2>
+                <% if (tk.original_title && tk.original_title !== tk.title) { %>
+                  <p class="ticket-original"><%= tk.original_title %></p>
                 <% } %>
                 <div class="ticket-details">
                   <div>
-                    <span class="ticket-detail-label">Date</span>
-                    <span class="ticket-detail-value"><%= friendlyDate(t.show_date) %></span>
+                    <span class="ticket-detail-label"><%= t('date') %></span>
+                    <span class="ticket-detail-value"><%= friendlyDate(tk.show_date) %></span>
                   </div>
                   <div>
-                    <span class="ticket-detail-label">Time</span>
-                    <span class="ticket-detail-value"><%= t.show_time %></span>
+                    <span class="ticket-detail-label"><%= t('time') %></span>
+                    <span class="ticket-detail-value"><%= tk.show_time %></span>
                   </div>
                   <div>
-                    <span class="ticket-detail-label">Hall</span>
-                    <span class="ticket-detail-value"><%= t.hall %></span>
+                    <span class="ticket-detail-label"><%= t('hall') %></span>
+                    <span class="ticket-detail-value"><%= tk.hall %></span>
                   </div>
                   <div>
-                    <span class="ticket-detail-label">Seats</span>
-                    <span class="ticket-detail-value"><%= t.seats.join(', ') %></span>
+                    <span class="ticket-detail-label"><%= t('seats_label') %></span>
+                    <span class="ticket-detail-value"><%= tk.seats.join(', ') %></span>
                   </div>
                 </div>
               </div>
               <div class="ticket-stub">
                 <div>
-                  <p class="ticket-ref-label">Booking ref</p>
-                  <p class="ticket-ref"><%= t.transaction_ref || ('ASM-' + String(t.id).padStart(6, '0')) %></p>
+                  <p class="ticket-ref-label"><%= t('booking_ref') %></p>
+                  <p class="ticket-ref"><%= tk.transaction_ref || ('ASM-' + String(tk.id).padStart(6, '0')) %></p>
                 </div>
                 <div>
-                  <p class="ticket-total"><%= formatKgs(t.total_price_kgs) %> <span style="font-size:14px; font-family: var(--sans); color:#A8A9A6;">som</span></p>
-                  <p class="ticket-total-label"><%= t.seat_count %> ticket<%= t.seat_count === 1 ? '' : 's' %></p>
+                  <p class="ticket-total"><% if (Number(tk.total_price_kgs) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(tk.total_price_kgs) %> <span style="font-size:14px; font-family: var(--sans); color:#A8A9A6;"><%= t('som') %></span><% } %></p>
+                  <p class="ticket-total-label"><%= tk.seat_count %> <%= lang === 'ky' ? 'билет' : (lang === 'ru' ? (tk.seat_count === 1 ? 'билет' : 'билет(ов)') : (tk.seat_count === 1 ? 'ticket' : 'tickets')) %></p>
                 </div>
-                <a class="card-link" href="/tickets/<%= t.id %>">
-                  View ticket
+                <a class="card-link" href="/tickets/<%= tk.id %>">
+                  <%= t('view_ticket') %>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </a>
               </div>

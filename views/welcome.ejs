@@ -1,6 +1,20 @@
-<%- include('partials/head', { pageTitle: mode === 'register' ? 'Create account' : 'Welcome' }) %>
+<%- include('partials/head', { pageTitle: mode === 'register' ? t('welcome_register_tab') : t('welcome_signin_tab') }) %>
 <body>
   <div class="welcome-page">
+    <div style="position: fixed; top: 18px; right: 18px; z-index: 50; display:flex; gap:10px; align-items:center;">
+      <div class="lang-switcher" aria-label="Language">
+        <% langs.forEach(l => { %>
+          <a class="lang-pill <%= lang === l.code ? 'active' : '' %>" href="<%= urlWith({lang: l.code}) %>"><%= l.label %></a>
+        <% }) %>
+      </div>
+      <a class="theme-toggle" href="<%= urlWith({theme: theme === 'dark' ? 'light' : 'dark'}) %>" title="Theme" aria-label="Toggle theme">
+        <% if (theme === 'dark') { %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
+        <% } else { %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62z"/></svg>
+        <% } %>
+      </a>
+    </div>
     <div class="welcome-shell">
       <div class="welcome-brand">
         <div class="welcome-brand-mark">
@@ -13,38 +27,36 @@
           <span class="brand-name">Asman <span class="brand-light">Cinema</span></span>
         </div>
 
-        <p class="welcome-eyebrow">Bishkek, Kyrgyzstan</p>
-        <h1 class="welcome-title">Where stories<br>light up <span class="italic">the sky.</span></h1>
-        <p class="welcome-lead">
-          Your local cinema, reimagined. Discover Kyrgyz films, world classics, and the IMDB Top 250 &mdash; then book your seat in a few moments.
-        </p>
+        <p class="welcome-eyebrow"><%= t('welcome_eyebrow') %></p>
+        <h1 class="welcome-title"><%= t('welcome_title_1') %><br><span class="italic"><%= t('welcome_title_2') %></span></h1>
+        <p class="welcome-lead"><%= t('welcome_lead') %></p>
 
         <div class="welcome-features">
           <div class="welcome-feature">
             <span class="welcome-feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18v14H3z"/><path d="M7 3v4M17 3v4M3 9h18"/></svg>
             </span>
-            <span><strong style="color:#F0EBE2;">Kyrgyz cinema first.</strong> A curated spotlight on the films that tell our stories.</span>
+            <span><strong style="color:#F0EBE2;"><%= t('welcome_feat1_title') %></strong> <%= t('welcome_feat1_text') %></span>
           </div>
           <div class="welcome-feature">
             <span class="welcome-feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 12V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6"/><path d="M16 19l2 2 4-4"/><path d="M7 9h6M7 13h4"/></svg>
             </span>
-            <span><strong style="color:#F0EBE2;">Book in a few taps.</strong> Choose your showtime, pick your seats, and pay securely.</span>
+            <span><strong style="color:#F0EBE2;"><%= t('welcome_feat2_title') %></strong> <%= t('welcome_feat2_text') %></span>
           </div>
           <div class="welcome-feature">
             <span class="welcome-feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 16.9 6.2 20l1.1-6.6L2.6 8.8l6.5-.9L12 2z"/></svg>
             </span>
-            <span><strong style="color:#F0EBE2;">The IMDB Top 250.</strong> Explore the greatest films ever made, right inside Asman.</span>
+            <span><strong style="color:#F0EBE2;"><%= t('welcome_feat3_title') %></strong> <%= t('welcome_feat3_text') %></span>
           </div>
         </div>
       </div>
 
       <div class="auth-card">
         <div class="auth-tabs">
-          <button class="auth-tab <%= mode !== 'register' ? 'active' : '' %>" data-tab="login" type="button">Sign in</button>
-          <button class="auth-tab <%= mode === 'register' ? 'active' : '' %>" data-tab="register" type="button">Create account</button>
+          <button class="auth-tab <%= mode !== 'register' ? 'active' : '' %>" data-tab="login" type="button"><%= t('welcome_signin_tab') %></button>
+          <button class="auth-tab <%= mode === 'register' ? 'active' : '' %>" data-tab="register" type="button"><%= t('welcome_register_tab') %></button>
         </div>
 
         <% if (error) { %>
@@ -53,60 +65,59 @@
 
         <!-- Login form -->
         <div class="auth-panel" id="panel-login" style="<%= mode === 'register' ? 'display:none;' : '' %>">
-          <h2 class="auth-heading">Welcome back.</h2>
-          <p class="auth-sub">Sign in to book tickets and keep track of your cinema nights.</p>
+          <h2 class="auth-heading"><%= t('welcome_back') %></h2>
+          <p class="auth-sub"><%= t('welcome_back_sub') %></p>
 
           <form action="/login" method="POST" class="auth-form" novalidate>
             <div class="field">
-              <label class="input-label" for="login-email">Email address</label>
+              <label class="input-label" for="login-email"><%= t('email') %></label>
               <input class="input" type="email" id="login-email" name="email" autocomplete="email" placeholder="you@example.com" value="<%= (form && form.email) ? form.email : '' %>" required>
             </div>
             <div class="field">
-              <label class="input-label" for="login-password">Password</label>
-              <input class="input" type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Your password" required>
+              <label class="input-label" for="login-password"><%= t('password') %></label>
+              <input class="input" type="password" id="login-password" name="password" autocomplete="current-password" placeholder="••••••" required>
             </div>
-            <button type="submit" class="btn btn-primary btn-block auth-submit">Sign in</button>
+            <button type="submit" class="btn btn-primary btn-block auth-submit"><%= t('welcome_signin_tab') %></button>
           </form>
 
-          <p class="auth-alt">Don't have an account? <a href="#" data-switch="register">Create one</a></p>
+          <p class="auth-alt"><%= t('no_account') %> <a href="#" data-switch="register"><%= t('create_account') %></a></p>
         </div>
 
         <!-- Register form -->
         <div class="auth-panel" id="panel-register" style="<%= mode === 'register' ? '' : 'display:none;' %>">
-          <h2 class="auth-heading">Join Asman.</h2>
-          <p class="auth-sub">Create your account and start booking your next cinema night in Bishkek.</p>
+          <h2 class="auth-heading"><%= t('welcome_join') %></h2>
+          <p class="auth-sub"><%= t('welcome_join_sub') %></p>
 
           <form action="/register" method="POST" class="auth-form" novalidate>
             <div class="field">
-              <label class="input-label" for="reg-name">Full name</label>
+              <label class="input-label" for="reg-name"><%= t('full_name') %></label>
               <input class="input" type="text" id="reg-name" name="name" autocomplete="name" placeholder="Aigerim Asanova" value="<%= (form && form.name) ? form.name : '' %>" required>
             </div>
             <div class="field">
-              <label class="input-label" for="reg-email">Email address</label>
+              <label class="input-label" for="reg-email"><%= t('email') %></label>
               <input class="input" type="email" id="reg-email" name="email" autocomplete="email" placeholder="you@example.com" value="<%= (form && form.email) ? form.email : '' %>" required>
             </div>
             <div class="field">
-              <label class="input-label" for="reg-phone">Phone number <span style="color:#7E8083;">(optional)</span></label>
+              <label class="input-label" for="reg-phone"><%= t('phone') %> <span style="color:#7E8083;"><%= t('phone_optional') %></span></label>
               <input class="input" type="tel" id="reg-phone" name="phone" autocomplete="tel" placeholder="+996 555 123 456" value="<%= (form && form.phone) ? form.phone : '' %>">
             </div>
             <div class="field-row">
               <div class="field">
-                <label class="input-label" for="reg-password">Password</label>
-                <input class="input" type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+                <label class="input-label" for="reg-password"><%= t('password') %></label>
+                <input class="input" type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="••••••" required>
               </div>
               <div class="field">
-                <label class="input-label" for="reg-confirm">Confirm password</label>
-                <input class="input" type="password" id="reg-confirm" name="confirm" autocomplete="new-password" placeholder="Repeat password" required>
+                <label class="input-label" for="reg-confirm"><%= t('confirm_password') %></label>
+                <input class="input" type="password" id="reg-confirm" name="confirm" autocomplete="new-password" placeholder="••••••" required>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block auth-submit">Create account</button>
+            <button type="submit" class="btn btn-primary btn-block auth-submit"><%= t('create_account') %></button>
           </form>
 
-          <p class="auth-alt">Already have an account? <a href="#" data-switch="login">Sign in</a></p>
+          <p class="auth-alt"><%= t('have_account') %> <a href="#" data-switch="login"><%= t('welcome_signin_tab') %></a></p>
         </div>
 
-        <p class="auth-note">By continuing, you agree to Asman's house rules. Your account lets you book seats and view your tickets.</p>
-        <p class="auth-note" style="margin-top: 10px; color: #A8A39A;">Cinema staff demo: <strong style="color:#D8D2C8;">admin@asmancinema.kg</strong> / <strong style="color:#D8D2C8;">admin123</strong></p>
+        <p class="auth-note"><%= t('agree_note') %></p>
       </div>
     </div>
   </div>
@@ -121,7 +132,6 @@
       function show(mode) {
         tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
         Object.keys(panels).forEach(k => { panels[k].style.display = (k === mode) ? '' : 'none'; });
-        // Update URL without reload for nice feel
         const url = mode === 'register' ? '/register' : '/login';
         window.history.replaceState({}, '', url);
       }

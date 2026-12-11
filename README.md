@@ -1,72 +1,61 @@
 # Asman Cinema
 
-A full-stack local cinema website for **Asman Cinema** (Bishkek, Kyrgyzstan).  
-Built with Node.js, Express, EJS, and SQLite (Node's built-in `node:sqlite`).
+Full-stack cinema web app for Bishkek, Kyrgyzstan (Node.js + Express + SQLite).
 
-The app includes:
-- **Authentication**: sign up, sign in, sign out (session-based, passwords hashed with bcryptjs). First-time visitors are asked to sign in before accessing the site.
-- **Movies**: a curated "Now Showing" lineup with a strong focus on Kyrgyz cinema, plus international favourites.
-- **Ticket booking**: pick a showtime, choose seats on an interactive seat map, and confirm your booking.
-- **Payment**: a complete demo checkout flow (card form + validation + transaction record). No real money is charged.
-- **My Tickets**: booking history and printable ticket confirmations.
-- **IMDB Top 250**: a searchable/sortable list of the IMDB Top 250 movies (sourced from the IMDB chart data) with posters, ratings, genres, and directors.
-- **Profile**: account info and booking stats.
-
-## Tech stack
-
-- **Backend**: Node.js + Express
-- **Database**: SQLite via `node:sqlite` (`DatabaseSync`) — file stored at `data/cinema.db`
-- **Views**: EJS templates
-- **Auth**: `express-session` + a small custom SQLite session store
-- **Styling**: hand-crafted CSS (cinematic dark/gold aesthetic, responsive)
-
-## Project structure
-
-```text
-.
-├── server.js                 # App entry point (routes, auth gate, server)
-├── package.json
-├── .gitignore
-├── data/                     # SQLite DB (created at runtime, gitignored)
-├── public/
-│   ├── css/styles.css        # All styles
-│   └── js/main.js            # Small UI helpers (nav, card preview)
-├── src/
-│   ├── db/
-│   │   ├── database.js       # DB connection, schema, transaction helper
-│   │   └── seed.js           # Seeds Top 250, movies, and showtimes
-│   ├── data/
-│   │   └── top250.json       # IMDB Top 250 source data
-│   └── middleware/
-│       └── sqliteSessionStore.js  # Express-session SQLite store
-└── views/
-    ├── partials/             # head, nav, footer
-    ├── welcome.ejs           # Sign in / sign up (auth gate)
-    ├── home.ejs
-    ├── movies.ejs
-    ├── movie.ejs
-    ├── booking.ejs           # Seat selection
-    ├── checkout.ejs          # Payment
-    ├── tickets.ejs           # My tickets
-    ├── ticket.ejs            # Single ticket confirmation
-    ├── top250.ejs            # IMDB Top 250
-    ├── profile.ejs
-    └── 404.ejs
-```
+## Features
+- **3 languages:** Kyrgyz (default), Russian, English (switcher in the header)
+- **Light / Dark mode** (toggle in the header)
+- **Account system:** register, sign in, sign out (bcrypt passwords, DB-backed sessions)
+- **Auth gate:** visitors must sign in before using the site
+- **Now showing:** real Kyrgyz and international films, with some free screenings
+- **Movie details & showtimes:** 7-day schedule, halls, prices
+- **Seat selection:** visual seat map (available / selected / taken)
+- **Booking + payment:** demo card checkout; free screenings book without a card
+- **My tickets / profile:** booking history and confirmed tickets (saved in DB)
+- **IMDB Top 250:** searchable/sortable list sourced from IMDB-derived data
+- **Owner-only admin panel:** add/edit/delete films and schedule/delete showtimes
 
 ## Run locally
-
 ```bash
 npm install
+cp .env.example .env   # edit values
 npm start
 ```
+Open http://localhost:3000
 
-Then open http://localhost:3000
+## Owner-only admin (important)
+The admin panel (`/admin`) is **only for the owner**. No public demo admin account is created.
 
-On first visit you'll be prompted to create an account (sign up) before entering the site.
+To enable admin access, set these environment variables:
+- `OWNER_EMAIL` — your email (only this account can open `/admin`)
+- `ADMIN_PASSWORD` — your password (used to create/reset the owner account on startup)
+- `ADMIN_NAME` — optional display name
 
-## Notes
+Then register/sign in with that same email. On Render, set these in **Environment**.
 
-- **Database**: the schema is created automatically on startup, and the database is seeded with the IMDB Top 250, the cinema's movie lineup, and 7 days of showtimes.
-- **Payments**: the checkout is a demo flow. Card numbers are validated with a Luhn check and only the last 4 digits are stored. Use any Luhn-valid 16-digit number (e.g. `4111 1111 1111 1111`). Numbers ending in `0000` simulate a declined payment.
-- **Seats**: seats are reserved when a booking is created and confirmed on payment. Unpaid pending bookings expire automatically after 15 minutes.
+## Cross-device login & saved progress
+Accounts, sessions, tickets, and bookings are stored in the SQLite database and login works by **email + password** on any device.
+
+**Important for Render free tier:** Render's free web service uses an ephemeral filesystem, so the local SQLite file is reset on redeploy/restart/spin-down. That means accounts/tickets can be "forgotten" after a restart. To keep data permanently:
+1. Add a **Render Persistent Disk** to your service (e.g. mount path `/var/data`).
+2. Set env var `DATABASE_PATH=/var/data/cinema.db`.
+3. Redeploy.
+
+With a persistent disk, the same email+password and all progress (tickets/bookings) work across devices.
+
+## Environment variables
+See `.env.example`.
+
+- `PORT` — server port (default 3000)
+- `SESSION_SECRET` — long random secret
+- `OWNER_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` — owner admin access
+- `DATABASE_PATH` — optional SQLite path (use persistent disk in production)
+
+## Demo payment
+Checkout is a demo flow (no real money). Any Luhn-valid 16-digit card works; numbers ending `0000` are declined. Free screenings do not require a card.
+
+## Tech
+- Node.js (>=22), Express, EJS
+- SQLite via `node:sqlite` (WAL mode)
+- `bcryptjs` for password hashing
+- `express-session` + custom SQLite session store

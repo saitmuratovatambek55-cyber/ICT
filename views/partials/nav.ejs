@@ -16,26 +16,38 @@
     </button>
 
     <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
-      <a class="nav-link <%= path === '/' ? 'active' : '' %>" href="/">Home</a>
-      <a class="nav-link <%= path.startsWith('/movies') ? 'active' : '' %>" href="/movies">Now Showing</a>
-      <a class="nav-link <%= path.startsWith('/top250') ? 'active' : '' %>" href="/top250">Top 250</a>
-      <a class="nav-link <%= path.startsWith('/tickets') ? 'active' : '' %>" href="/tickets">My Tickets</a>
+      <a class="nav-link <%= path === '/' ? 'active' : '' %>" href="/"><%= t('nav_home') %></a>
+      <a class="nav-link <%= path.startsWith('/movies') ? 'active' : '' %>" href="/movies"><%= t('nav_movies') %></a>
+      <a class="nav-link <%= path.startsWith('/top250') ? 'active' : '' %>" href="/top250"><%= t('nav_top250') %></a>
+      <a class="nav-link <%= path.startsWith('/tickets') ? 'active' : '' %>" href="/tickets"><%= t('nav_tickets') %></a>
       <% if (currentUser && currentUser.role === 'admin') { %>
-        <a class="nav-link <%= path.startsWith('/admin') ? 'active' : '' %>" href="/admin">Admin</a>
+        <a class="nav-link <%= path.startsWith('/admin') ? 'active' : '' %>" href="/admin"><%= t('nav_admin') %></a>
       <% } %>
     </nav>
 
     <div class="nav-actions">
+      <div class="lang-switcher" aria-label="Language">
+        <% langs.forEach(l => { %>
+          <a class="lang-pill <%= lang === l.code ? 'active' : '' %>" href="<%= urlWith({lang: l.code}) %>"><%= l.label %></a>
+        <% }) %>
+      </div>
+      <a class="theme-toggle" href="<%= urlWith({theme: theme === 'dark' ? 'light' : 'dark'}) %>" title="Toggle theme" aria-label="Toggle theme">
+        <% if (theme === 'dark') { %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
+        <% } else { %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62z"/></svg>
+        <% } %>
+      </a>
       <% if (currentUser) { %>
-        <a class="nav-user" href="/profile" title="Profile">
+        <a class="nav-user" href="/profile" title="<%= t('nav_profile') %>">
           <span class="nav-user-avatar" aria-hidden="true"><%= currentUser.name.charAt(0).toUpperCase() %></span>
           <span class="nav-user-name"><%= currentUser.name.split(' ')[0] %></span>
         </a>
         <form action="/logout" method="POST" class="nav-logout-form">
-          <button type="submit" class="btn btn-ghost btn-small">Sign out</button>
+          <button type="submit" class="btn btn-ghost btn-small"><%= t('nav_sign_out') %></button>
         </form>
       <% } else { %>
-        <a class="btn btn-primary btn-small" href="/welcome">Sign in</a>
+        <a class="btn btn-primary btn-small" href="/welcome"><%= t('nav_sign_in') %></a>
       <% } %>
     </div>
   </div>

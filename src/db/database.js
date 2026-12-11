@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DATA_DIR = path.join(__dirname, '../../data');
-const DB_PATH = path.join(DATA_DIR, 'cinema.db');
+const DB_PATH = process.env.DATABASE_PATH || path.join(DATA_DIR, 'cinema.db');
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -61,6 +61,7 @@ function initSchema() {
       cast TEXT,
       language TEXT,
       country TEXT,
+      trailer_url TEXT,
       is_kyrgyz INTEGER NOT NULL DEFAULT 0,
       is_featured INTEGER NOT NULL DEFAULT 0,
       is_now_showing INTEGER NOT NULL DEFAULT 1,
@@ -160,5 +161,6 @@ function ensureColumn(table, column, definition) {
   }
 }
 ensureColumn('users', 'role', "TEXT NOT NULL DEFAULT 'user'");
+ensureColumn('movies', 'trailer_url', 'TEXT');
 
 module.exports = { db, DB_PATH };

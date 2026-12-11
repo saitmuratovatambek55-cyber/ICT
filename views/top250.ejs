@@ -1,12 +1,12 @@
-<%- include('partials/head', { pageTitle: 'IMDB Top 250' }) %>
+<%- include('partials/head', { pageTitle: t('top250_page_title') }) %>
 <body>
   <%- include('partials/nav') %>
 
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="eyebrow">The collection</p>
-      <h1 class="page-title">The IMDB <span class="italic">Top 250.</span></h1>
-      <p class="page-lead">A hand-picked hall of fame — the greatest films ever made, as rated by millions of viewers around the world. Browse, search, and find your next favourite.</p>
+      <p class="eyebrow"><%= t('the_collection') %></p>
+      <h1 class="page-title"><%= lang === 'ky' ? 'IMDB <span class="italic">Топ 250.</span>' : (lang === 'ru' ? 'IMDB <span class="italic">Топ 250.</span>' : 'The IMDB <span class="italic">Top 250.</span>') %></h1>
+      <p class="page-lead"><%= t('top250_page_lead') %></p>
     </div>
   </section>
 
@@ -17,12 +17,12 @@
           <span class="input-icon" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </span>
-          <input class="input has-icon" type="text" name="q" placeholder="Search by title, director, or actor..." value="<%= q %>">
+          <input class="input has-icon" type="text" name="q" placeholder="<%= t('search_top250') %>" value="<%= q %>">
         </div>
 
         <div class="select-wrap" style="flex: 0 0 200px;">
-          <select class="input" name="genre" aria-label="Filter by genre">
-            <option value="">All genres</option>
+          <select class="input" name="genre" aria-label="<%= t('all_genres') %>">
+            <option value=""><%= t('all_genres') %></option>
             <% genres.forEach(g => { %>
               <option value="<%= g %>" <%= genre === g ? 'selected' : '' %>><%= g %></option>
             <% }) %>
@@ -30,31 +30,31 @@
         </div>
 
         <div class="select-wrap" style="flex: 0 0 200px;">
-          <select class="input" name="sort" aria-label="Sort by">
-            <option value="rank" <%= sort === 'rank' ? 'selected' : '' %>>Sort: Rank</option>
-            <option value="rating" <%= sort === 'rating' ? 'selected' : '' %>>Sort: Rating</option>
-            <option value="year" <%= sort === 'year' ? 'selected' : '' %>>Sort: Year (newest)</option>
-            <option value="votes" <%= sort === 'votes' ? 'selected' : '' %>>Sort: Most voted</option>
-            <option value="title" <%= sort === 'title' ? 'selected' : '' %>>Sort: Title (A–Z)</option>
+          <select class="input" name="sort" aria-label="Sort">
+            <option value="rank" <%= sort === 'rank' ? 'selected' : '' %>><%= t('sort_rank') %></option>
+            <option value="rating" <%= sort === 'rating' ? 'selected' : '' %>><%= t('sort_rating') %></option>
+            <option value="year" <%= sort === 'year' ? 'selected' : '' %>><%= t('sort_year') %></option>
+            <option value="votes" <%= sort === 'votes' ? 'selected' : '' %>><%= t('sort_votes') %></option>
+            <option value="title" <%= sort === 'title' ? 'selected' : '' %>><%= t('title') %> (A–Z)</option>
           </select>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-small">Apply</button>
+        <button type="submit" class="btn btn-primary btn-small"><%= t('filter') %></button>
         <% if (q || genre || (sort && sort !== 'rank')) { %>
-          <a class="btn btn-ghost btn-small" href="/top250">Clear</a>
+          <a class="btn btn-ghost btn-small" href="/top250"><%= t('clear_filters') %></a>
         <% } %>
       </form>
 
-      <p class="results-count">Showing <%= movies.length %> of 250 films<%= q ? ` for "${q}"` : '' %><%= genre ? ` in ${genre}` : '' %></p>
+      <p class="results-count"><%= movies.length %> / 250 <%= t('results') %><%= q ? ` · "${q}"` : '' %><%= genre ? ` · ${genre}` : '' %></p>
 
       <% if (movies.length === 0) { %>
         <div class="empty-state">
           <div class="empty-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </div>
-          <h2 class="empty-title">No films found</h2>
-          <p class="empty-text">Try a different search, genre, or clear the filters to see the full list.</p>
-          <a class="btn btn-outline" href="/top250">Clear filters</a>
+          <h2 class="empty-title"><%= t('no_results') %></h2>
+          <p class="empty-text"><%= t('top250_page_lead') %></p>
+          <a class="btn btn-outline" href="/top250"><%= t('clear_filters') %></a>
         </div>
       <% } else { %>
         <div class="top250-table-wrap">
@@ -62,12 +62,12 @@
             <thead>
               <tr>
                 <th style="width:64px; text-align:center;">#</th>
-                <th style="width:72px;">Poster</th>
-                <th>Title</th>
-                <th>Year</th>
-                <th>Rating</th>
-                <th>Genre</th>
-                <th>Director</th>
+                <th style="width:72px;"><%= lang === 'ky' ? 'Постер' : (lang === 'ru' ? 'Постер' : 'Poster') %></th>
+                <th><%= t('title') %></th>
+                <th><%= t('year') %></th>
+                <th><%= t('rating') %></th>
+                <th><%= lang === 'ky' ? 'Жанр' : (lang === 'ru' ? 'Жанр' : 'Genre') %></th>
+                <th><%= t('director') %></th>
               </tr>
             </thead>
             <tbody>

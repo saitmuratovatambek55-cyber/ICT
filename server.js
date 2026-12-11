@@ -8,8 +8,9 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 
 const { db } = require('./src/db/database');
-const { seedAll } = require('./src/db/seed');
+const { seedAll, isOwnerEmail } = require('./src/db/seed');
 const SqliteSessionStore = require('./src/middleware/sqliteSessionStore');
+const { translations, t } = require('./src/i18n');
 
 // ---------- Seed ----------
 const seedResult = seedAll();
@@ -46,6 +47,52 @@ app.use(session({
   },
 }));
 
+// Simple cookie parser (no dependency)
+app.use((req, res, next) => {
+  req.cookies = {};
+  const header = req.headers.cookie || '';
+  header.split(';').forEach(part => {
+    const i = part.indexOf('=');
+    if (i > -1) {
+      const k = part.slice(0, i).trim();
+      const v = part.slice(i + 1).trim();
+      try { req.cookies[k] = decodeURIComponent(v); } catch { req.cookies[k] = v; }
+    }
+  });
+  next();
+});
+
+// Language & theme
+app.use((req, res, next) => {
+  const supported = ['ky', 'ru', 'en'];
+  let lang = req.query.lang || req.cookies.lang || 'ky';
+  if (!supported.includes(lang)) lang = 'ky';
+  if (req.query.lang && supported.includes(req.query.lang)) {
+    res.cookie('lang', lang, { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: 'lax', httpOnly: false });
+  }
+  let theme = req.cookies.theme || 'dark';
+  if (!['dark', 'light'].includes(theme)) theme = 'dark';
+  if (req.query.theme && ['dark', 'light'].includes(req.query.theme)) {
+    theme = req.query.theme;
+    res.cookie('theme', theme, { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: 'lax', httpOnly: false });
+  }
+  res.locals.lang = lang;
+  res.locals.theme = theme;
+  res.locals.t = (key) => t(lang, key);
+  res.locals.langs = [
+    { code: 'ky', label: 'KG' },
+    { code: 'ru', label: 'RU' },
+    { code: 'en', label: 'EN' },
+  ];
+  res.locals.currentUrl = req.originalUrl || req.path;
+  res.locals.urlWith = (params) => {
+    const u = new URL(req.originalUrl || req.path, 'http://localhost');
+    Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+    return u.pathname + (u.search ? u.search : '');
+  };
+  next();
+});
+
 // Expose current user + helpers to all templates
 app.use((req, res, next) => {
   if (req.session && req.session.user && !req.session.user.role) {
@@ -58,6 +105,11 @@ app.use((req, res, next) => {
   res.locals.path = req.path;
   // Small helper for formatting KGS
   res.locals.formatKgs = (n) => Number(n).toLocaleString('en-US');
+  res.locals.formatPrice = (n) => {
+    const num = Number(n);
+    if (num === 0) return ({ky:'Акысыз',ru:'Бесплатно',en:'Free'}[res.locals.lang] || 'Free');
+    return Number(num).toLocaleString('en-US') + ' ' + (res.locals.t ? res.locals.t('som') : 'som');
+  };
   // Today's date as YYYY-MM-DD (server local) for showtime filtering
   const now = new Date();
   const pad = (x) => String(x).padStart(2, '0');
@@ -79,6 +131,10 @@ function isPublic(req) {
 app.use((req, res, next) => {
   if (isPublic(req)) return next();
   if (req.session && req.session.user) return next();
+  // Hide admin routes completely.
+  if (req.path.startsWith('/admin')) {
+    return res.status(404).render('404', { message: 'Page not found.' });
+  }
   // For API/AJAX requests return 401 JSON, otherwise redirect to welcome.
   if (req.path.startsWith('/api/') || req.xhr || (req.headers.accept || '').includes('application/json')) {
     return res.status(401).json({ error: 'Authentication required' });
@@ -94,17 +150,24 @@ function requireAuth(req, res, next) {
 
 function requireAdmin(req, res, next) {
   const user = req.session && req.session.user;
-  if (!user) return res.redirect('/welcome');
+  if (!user) return res.status(404).render('404', { message: 'Page not found.' });
   if (user.role === 'admin') return next();
-  // Fallback: refresh role from DB for older sessions.
+  // Fallback: refresh role from DB for older sessions / owner promotion.
   try {
-    const row = db.prepare('SELECT role FROM users WHERE id = ?').get(user.id);
+    const row = db.prepare('SELECT role, email FROM users WHERE id = ?').get(user.id);
     if (row && row.role === 'admin') {
       req.session.user.role = 'admin';
       return next();
     }
+    // Auto-promote the configured owner (env OWNER_EMAIL / ADMIN_EMAIL).
+    if (row && isOwnerEmail(row.email)) {
+      db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(user.id);
+      req.session.user.role = 'admin';
+      return next();
+    }
   } catch (_) {}
-  return res.status(403).render('404', { message: 'You do not have access to this page.' });
+  // Hide admin panel from everyone else.
+  return res.status(404).render('404', { message: 'Page not found.' });
 }
 
 function sanitizeUser(row) {
@@ -190,9 +253,10 @@ app.post('/register', (req, res) => {
     }
 
     const hash = bcrypt.hashSync(password, 10);
+    const role = isOwnerEmail(email) ? 'admin' : 'user';
     const info = db.prepare(
-      'INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)'
-    ).run(name, email, phone || null, hash);
+      'INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, ?)'
+    ).run(name, email, phone || null, hash, role);
 
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
     req.session.user = sanitizeUser(user);
@@ -216,6 +280,12 @@ app.post('/login', (req, res) => {
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user || !bcrypt.compareSync(password, user.password_hash)) {
       return res.status(401).render('welcome', { error: 'Incorrect email or password.', form, mode: 'login' });
+    }
+
+    // Auto-promote the configured owner on login.
+    if (isOwnerEmail(email) && user.role !== 'admin') {
+      db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(user.id);
+      user.role = 'admin';
     }
 
     req.session.user = sanitizeUser(user);
@@ -477,6 +547,20 @@ app.post('/api/payments', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'This booking can no longer be paid. Please start a new booking.' });
     }
 
+    // Free booking: no card needed.
+    if (Number(booking.total_price_kgs) === 0) {
+      const ref = makeRef();
+      const txFree = db.transaction(() => {
+        db.prepare(`
+          INSERT INTO payments (booking_id, user_id, amount_kgs, method, card_holder, card_last4, status, transaction_ref)
+          VALUES (?, ?, 0, 'free', ?, NULL, 'paid', ?)
+        `).run(booking.id, userId, (cardName || 'Guest').trim() || 'Guest', ref);
+        db.prepare(`UPDATE bookings SET status = 'confirmed' WHERE id = ?`).run(booking.id);
+      });
+      txFree();
+      return res.json({ ok: true, redirect: `/tickets/${booking.id}?paid=1`, reference: ref });
+    }
+
     // Basic validation (demo payment)
     const name = (cardName || '').trim();
     const number = String(cardNumber || '').replace(/[\s-]/g, '');
@@ -577,7 +661,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // ---------- Admin ----------
-app.get('/admin', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin', requireAdmin, (req, res) => {
   const stats = {
     movies: db.prepare('SELECT COUNT(*) AS c FROM movies').get().c,
     showtimes: db.prepare('SELECT COUNT(*) AS c FROM showtimes').get().c,
@@ -618,6 +702,7 @@ function parseMovieForm(body) {
     cast: (body.cast || '').trim(),
     language: (body.language || '').trim(),
     country: (body.country || '').trim(),
+    trailer_url: (body.trailer_url || '').trim() || null,
     is_kyrgyz: body.is_kyrgyz ? 1 : 0,
     is_featured: body.is_featured ? 1 : 0,
     is_now_showing: body.is_now_showing ? 1 : 0,
@@ -637,12 +722,12 @@ function validateMovie(m) {
   return null;
 }
 
-app.get('/admin/movies', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin/movies', requireAdmin, (req, res) => {
   const movies = db.prepare('SELECT * FROM movies ORDER BY created_at DESC, id DESC').all();
   res.render('admin/movies', { movies, notice: req.query.notice || null });
 });
 
-app.get('/admin/movies/new', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin/movies/new', requireAdmin, (req, res) => {
   res.render('admin/movie_form', {
     movie: { is_now_showing: 1 },
     error: null,
@@ -652,7 +737,7 @@ app.get('/admin/movies/new', requireAuth, requireAdmin, (req, res) => {
   });
 });
 
-app.post('/admin/movies', requireAuth, requireAdmin, (req, res) => {
+app.post('/admin/movies', requireAdmin, (req, res) => {
   const movie = parseMovieForm(req.body);
   const err = validateMovie(movie);
   if (err) {
@@ -667,15 +752,15 @@ app.post('/admin/movies', requireAuth, requireAdmin, (req, res) => {
   const info = db.prepare(`
     INSERT INTO movies
       (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
-       rating, director, cast, language, country, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+       rating, director, cast, language, country, trailer_url, is_kyrgyz, is_featured, is_now_showing, price_kgs)
     VALUES
       (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
-       @rating, @director, @cast, @language, @country, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+       @rating, @director, @cast, @language, @country, @trailer_url, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
   `).run(movie);
   return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film created successfully.'));
 });
 
-app.get('/admin/movies/:id/edit', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin/movies/:id/edit', requireAdmin, (req, res) => {
   const movie = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
   if (!movie) return res.status(404).render('404', { message: 'Movie not found.' });
   res.render('admin/movie_form', {
@@ -687,7 +772,7 @@ app.get('/admin/movies/:id/edit', requireAuth, requireAdmin, (req, res) => {
   });
 });
 
-app.post('/admin/movies/:id', requireAuth, requireAdmin, (req, res) => {
+app.post('/admin/movies/:id', requireAdmin, (req, res) => {
   const existing = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).render('404', { message: 'Movie not found.' });
   const movie = parseMovieForm(req.body);
@@ -706,18 +791,18 @@ app.post('/admin/movies/:id', requireAuth, requireAdmin, (req, res) => {
       title=@title, original_title=@original_title, description=@description, poster_url=@poster_url,
       backdrop_url=@backdrop_url, genre=@genre, duration_minutes=@duration_minutes, year=@year,
       rating=@rating, director=@director, cast=@cast, language=@language, country=@country,
-      is_kyrgyz=@is_kyrgyz, is_featured=@is_featured, is_now_showing=@is_now_showing, price_kgs=@price_kgs
+      trailer_url=@trailer_url, is_kyrgyz=@is_kyrgyz, is_featured=@is_featured, is_now_showing=@is_now_showing, price_kgs=@price_kgs
     WHERE id=@id
   `).run({ ...movie, id: existing.id });
   return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film updated.'));
 });
 
-app.post('/admin/movies/:id/delete', requireAuth, requireAdmin, (req, res) => {
+app.post('/admin/movies/:id/delete', requireAdmin, (req, res) => {
   db.prepare('DELETE FROM movies WHERE id = ?').run(req.params.id);
   return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film deleted.'));
 });
 
-app.get('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin/showtimes', requireAdmin, (req, res) => {
   const selectedMovieId = req.query.movie_id || '';
   const movies = db.prepare('SELECT id, title, year FROM movies ORDER BY title ASC').all();
   let sql = `
@@ -733,12 +818,12 @@ app.get('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
   res.render('admin/showtimes', { showtimes, movies, selectedMovieId, notice: req.query.notice || null });
 });
 
-app.get('/admin/showtimes/new', requireAuth, requireAdmin, (req, res) => {
+app.get('/admin/showtimes/new', requireAdmin, (req, res) => {
   const movies = db.prepare('SELECT id, title, year, price_kgs FROM movies ORDER BY title ASC').all();
   res.render('admin/showtime_form', { movies, form: {}, error: null });
 });
 
-app.post('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
+app.post('/admin/showtimes', requireAdmin, (req, res) => {
   const movies = db.prepare('SELECT id, title, year, price_kgs FROM movies ORDER BY title ASC').all();
   const form = {
     movie_id: req.body.movie_id,
@@ -767,7 +852,7 @@ app.post('/admin/showtimes', requireAuth, requireAdmin, (req, res) => {
   return res.redirect('/admin/showtimes?notice=' + encodeURIComponent('Showtime created.'));
 });
 
-app.post('/admin/showtimes/:id/delete', requireAuth, requireAdmin, (req, res) => {
+app.post('/admin/showtimes/:id/delete', requireAdmin, (req, res) => {
   const st = db.prepare('SELECT id FROM showtimes WHERE id = ?').get(req.params.id);
   if (st) {
     const tx = db.transaction(() => {

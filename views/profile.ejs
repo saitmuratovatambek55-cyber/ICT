@@ -1,12 +1,12 @@
-<%- include('partials/head', { pageTitle: 'Profile' }) %>
+<%- include('partials/head', { pageTitle: t('profile_heading') }) %>
 <body>
   <%- include('partials/nav') %>
 
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="eyebrow">Your account</p>
-      <h1 class="page-title">Hello, <span class="italic"><%= user.name.split(' ')[0] %>.</span></h1>
-      <p class="page-lead">Manage your account and see your Asman Cinema story so far.</p>
+      <p class="eyebrow"><%= t('account') %></p>
+      <h1 class="page-title"><%= lang === 'ky' ? 'Салам, <span class="italic">' : (lang === 'ru' ? 'Привет, <span class="italic">' : 'Hello, <span class="italic">') %><%= user.name.split(' ')[0] %>.</span></h1>
+      <p class="page-lead"><%= t('profile_lead') %></p>
     </div>
   </section>
 
@@ -20,38 +20,41 @@
           <% if (user.phone) { %>
             <p class="profile-phone"><%= user.phone %></p>
           <% } else { %>
-            <p class="profile-phone" style="color:#6E747E;">No phone number added</p>
+            <p class="profile-phone" style="color:#6E747E;"><%= lang === 'ky' ? 'Телефон кошулган жок' : (lang === 'ru' ? 'Телефон не указан' : 'No phone number added') %></p>
           <% } %>
           <div class="profile-meta">
-            <span>Member since <%= new Date(user.created_at + 'Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %></span>
+            <span><%= t('member_since') %> <%= new Date(user.created_at + 'Z').toLocaleDateString(lang === 'ky' ? 'ky-KG' : (lang === 'ru' ? 'ru-RU' : 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }) %></span>
+          </div>
+          <div style="margin-top: 18px; padding: 14px 16px; background: rgba(127,181,154,0.08); border: 1px solid rgba(127,181,154,0.2); border-radius: 4px; font-size: 13px; color: #A8CDBA; line-height: 1.6;">
+            <%= t('save_progress_note') %> (<%= user.email %>)
           </div>
           <form action="/logout" method="POST" style="margin-top: 24px;">
-            <button type="submit" class="btn btn-outline btn-small">Sign out</button>
+            <button type="submit" class="btn btn-outline btn-small"><%= t('nav_sign_out') %></button>
           </form>
         </div>
 
         <div>
           <div class="stats-grid">
             <div class="stat-card">
-              <p class="stat-label">Bookings</p>
+              <p class="stat-label"><%= lang === 'ky' ? 'Брондоолор' : (lang === 'ru' ? 'Бронирования' : 'Bookings') %></p>
               <p class="stat-value"><%= stats.total_bookings %></p>
             </div>
             <div class="stat-card">
-              <p class="stat-label">Seats booked</p>
+              <p class="stat-label"><%= t('tickets_bought') %></p>
               <p class="stat-value"><%= stats.total_seats %></p>
             </div>
             <div class="stat-card">
-              <p class="stat-label">Total spent</p>
-              <p class="stat-value gold"><%= formatKgs(stats.total_spent) %> <span style="font-size:16px; color:#A8A9A6;">som</span></p>
+              <p class="stat-label"><%= t('total_spent') %></p>
+              <p class="stat-value gold"><% if (Number(stats.total_spent) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(stats.total_spent) %> <span style="font-size:16px; color:#A8A9A6;"><%= t('som') %></span><% } %></p>
             </div>
           </div>
 
           <div class="info-card">
-            <h3 class="info-card-title">Your next cinema night</h3>
-            <p class="info-card-text">Ready for another story? Browse what's on at Asman Cinema and book your seats in a few taps.</p>
+            <h3 class="info-card-title"><%= lang === 'ky' ? 'Кийинки кино кечиңиз' : (lang === 'ru' ? 'Ваш следующий кино-вечер' : 'Your next cinema night') %></h3>
+            <p class="info-card-text"><%= lang === 'ky' ? 'Дагы бир окуяга даярсызбы? Asman Cinemaдагы афишаны көрүп, ордуңузду бир нече баскычта брондоңуз.' : (lang === 'ru' ? 'Готовы к новой истории? Посмотрите афишу Asman Cinema и забронируйте места в пару кликов.' : "Ready for another story? Browse what's on at Asman Cinema and book your seats in a few taps.") %></p>
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <a class="btn btn-primary btn-small" href="/movies">Browse films</a>
-              <a class="btn btn-outline btn-small" href="/tickets">View my tickets</a>
+              <a class="btn btn-primary btn-small" href="/movies"><%= t('browse_films') %></a>
+              <a class="btn btn-outline btn-small" href="/tickets"><%= t('my_tickets') %></a>
             </div>
           </div>
         </div>

@@ -1,11 +1,12 @@
-<%- include('partials/head', { pageTitle: 'Choose seats — ' + showtime.title }) %>
+<%- include('partials/head', { pageTitle: t('select_seats') + ' — ' + showtime.title }) %>
 <body>
   <%- include('partials/nav') %>
 
   <%
     function friendlyDate(dateStr) {
       const d = new Date(dateStr + 'T00:00:00');
-      return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const locale = lang === 'ky' ? 'ky-KG' : (lang === 'ru' ? 'ru-RU' : 'en-GB');
+      return d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     }
     const rows = ['A','B','C','D','E','F'];
     const cols = [1,2,3,4,5,6,7,8];
@@ -16,10 +17,10 @@
     <div class="page-hero-inner">
       <a class="back-link" href="/movies/<%= showtime.movie_id %>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        Back to film
+        <%= t('back_to_movies') %>
       </a>
-      <p class="eyebrow">Book tickets</p>
-      <h1 class="page-title">Choose your <span class="italic">seats.</span></h1>
+      <p class="eyebrow"><%= t('book_tickets') %></p>
+      <h1 class="page-title"><%= lang === 'ky' ? 'Орунду <span class="italic">тандаңыз.</span>' : (lang === 'ru' ? 'Выберите <span class="italic">места.</span>' : 'Choose your <span class="italic">seats.</span>') %></h1>
       <p class="page-lead"><%= showtime.title %> · <%= friendlyDate(showtime.show_date) %> · <%= showtime.show_time %> · <%= showtime.hall %></p>
     </div>
   </section>
@@ -30,17 +31,17 @@
         <div class="booking-panel">
           <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-bottom: 8px;">
             <div>
-              <h2 class="panel-title">Select your seats</h2>
-              <p class="panel-sub" style="margin-bottom: 0;">Click on available seats to choose your spot. Up to 10 seats per order.</p>
+              <h2 class="panel-title"><%= t('select_seats') %></h2>
+              <p class="panel-sub" style="margin-bottom: 0;"><%= t('choose_seats_lead') %></p>
             </div>
             <div style="padding: 10px 14px; background: rgba(217,168,91,0.08); border: 1px solid rgba(217,168,91,0.18); border-radius: 4px; font-size: 12px; color: #E8D6A8;">
-              <strong style="color:#F0E4C8;">Hall:</strong> <%= showtime.hall %>
+              <strong style="color:#F0E4C8;"><%= t('hall') %>:</strong> <%= showtime.hall %>
             </div>
           </div>
 
           <div class="screen-wrap" style="margin-top: 28px;">
             <div class="screen-bar"></div>
-            <p class="screen-label">Screen — front of hall</p>
+            <p class="screen-label"><%= t('screen') %></p>
           </div>
 
           <div class="seat-map" id="seatMap" aria-label="Seat map">
@@ -50,7 +51,7 @@
                 <% cols.forEach(col => {
                      const label = row + col;
                      const isTaken = takenSet.has(label);
-                     const isGap = (col === 4); // small aisle gap after 4
+                     const isGap = (col === 4);
                 %>
                   <button
                     type="button"
@@ -68,9 +69,9 @@
           </div>
 
           <div class="seat-legend">
-            <span class="legend-item"><span class="legend-swatch"></span> Available</span>
-            <span class="legend-item"><span class="legend-swatch selected"></span> Selected</span>
-            <span class="legend-item"><span class="legend-swatch taken"></span> Taken</span>
+            <span class="legend-item"><span class="legend-swatch"></span> <%= t('available') %></span>
+            <span class="legend-item"><span class="legend-swatch selected"></span> <%= t('selected') %></span>
+            <span class="legend-item"><span class="legend-swatch taken"></span> <%= t('taken') %></span>
           </div>
         </div>
 
@@ -88,39 +89,39 @@
 
           <div class="summary-rows">
             <div class="summary-row">
-              <span>Date</span>
+              <span><%= t('date') %></span>
               <span><%= friendlyDate(showtime.show_date) %></span>
             </div>
             <div class="summary-row">
-              <span>Time</span>
+              <span><%= t('time') %></span>
               <span><%= showtime.show_time %></span>
             </div>
             <div class="summary-row">
-              <span>Hall</span>
+              <span><%= t('hall') %></span>
               <span><%= showtime.hall %></span>
             </div>
             <div class="summary-row">
-              <span>Ticket price</span>
-              <span><%= formatKgs(showtime.price_kgs) %> som</span>
+              <span><%= t('ticket_price') %></span>
+              <span><% if (Number(showtime.price_kgs) === 0) { %><span style="color:#7FB59A;"><%= formatPrice(0) %></span><% } else { %><%= formatKgs(showtime.price_kgs) %> <%= t('som') %><% } %></span>
             </div>
             <div class="summary-row">
-              <span>Seats</span>
-              <span id="summarySeats" class="summary-seats-empty">None selected</span>
+              <span><%= t('seats_label') %></span>
+              <span id="summarySeats" class="summary-seats-empty"><%= lang === 'ky' ? 'Тандалган жок' : (lang === 'ru' ? 'Не выбрано' : 'None selected') %></span>
             </div>
           </div>
 
           <div class="summary-total">
-            <span class="summary-total-label">Total</span>
-            <span class="summary-total-value" id="summaryTotal">0 som</span>
+            <span class="summary-total-label"><%= t('total') %></span>
+            <span class="summary-total-value" id="summaryTotal"><% if (Number(showtime.price_kgs) === 0) { %><%= formatPrice(0) %><% } else { %>0 <%= t('som') %><% } %></span>
           </div>
 
           <div id="bookingError" class="form-message error" style="display:none;"></div>
 
           <button type="button" class="btn btn-primary btn-block" id="continueBtn" disabled>
-            Continue to payment
+            <%= t('continue_payment') %>
           </button>
 
-          <p class="summary-note">You'll review your order and pay on the next step. Seats are reserved once payment is completed.</p>
+          <p class="summary-note"><%= lang === 'ky' ? 'Кийинки кадамда заказды текшерип төлөйсүз. Орундар төлөм аяктагандан кийин бекитилет.' : (lang === 'ru' ? 'На следующем шаге вы проверите заказ и оплатите. Места закрепляются после оплаты.' : "You'll review your order and pay on the next step. Seats are reserved once payment is completed.") %></p>
         </div>
       </div>
     </div>
@@ -134,6 +135,23 @@
       const SHOWTIME_ID = <%= Number(showtime.id) %>;
       const selected = new Set();
       const maxSeats = 10;
+      const LANG = <%- JSON.stringify(lang) %>;
+      const I18N = {
+        none: <%- JSON.stringify(lang === 'ky' ? 'Тандалган жок' : (lang === 'ru' ? 'Не выбрано' : 'None selected')) %>,
+        continue: <%- JSON.stringify(t('continue_payment')) %>,
+        seat: <%- JSON.stringify(lang === 'ky' ? 'орун' : (lang === 'ru' ? 'мест' : 'seat')) %>,
+        seats: <%- JSON.stringify(lang === 'ky' ? 'орун' : (lang === 'ru' ? 'мест' : 'seats')) %>,
+        free: <%- JSON.stringify(t('free')) %>,
+        som: <%- JSON.stringify(t('som')) %>,
+        maxMsg: <%- JSON.stringify(lang === 'ky' ? 'Бир заказга эң көп 10 орун алса болот.' : (lang === 'ru' ? 'Можно выбрать не более 10 мест за один заказ.' : 'You can select up to 10 seats per booking.')) %>,
+        chooseOne: <%- JSON.stringify(lang === 'ky' ? 'Сураныч, жок дегенде бир орун тандаңыз.' : (lang === 'ru' ? 'Пожалуйста, выберите хотя бы одно место.' : 'Please choose at least one seat.')) %>,
+        sessionExpired: <%- JSON.stringify(lang === 'ky' ? 'Сессия бүттү. Кайра кириңиз.' : (lang === 'ru' ? 'Сессия истекла. Войдите снова.' : 'Your session expired. Please sign in again.')) %>,
+        takenMsg: <%- JSON.stringify(lang === 'ky' ? 'Бул орундар жаңы эле алынган:' : (lang === 'ru' ? 'Эти места только что заняли:' : 'These seats were just taken:')) %>,
+        reserveFail: <%- JSON.stringify(lang === 'ky' ? 'Орундарды брондоо мүмкүн болбоду. Кайра аракет кылыңыз.' : (lang === 'ru' ? 'Не удалось забронировать места. Попробуйте снова.' : 'Could not reserve seats. Please try again.')) %>,
+        network: <%- JSON.stringify(lang === 'ky' ? 'Тармак катасы. Кайра аракет кылыңыз.' : (lang === 'ru' ? 'Ошибка сети. Попробуйте снова.' : 'Network error. Please try again.')) %>,
+        reserving: <%- JSON.stringify(lang === 'ky' ? 'Орундар брондолууда...' : (lang === 'ru' ? 'Бронируем места...' : 'Reserving seats...')) %>,
+        seatsWord: <%- JSON.stringify(t('seats_label')) %>
+      };
 
       const seats = Array.from(document.querySelectorAll('.seat:not(.taken)'));
       const summarySeats = document.getElementById('summarySeats');
@@ -142,21 +160,26 @@
       const errorBox = document.getElementById('bookingError');
 
       function formatKgs(n) { return Number(n).toLocaleString('en-US'); }
+      function formatPrice(n) {
+        if (Number(n) === 0) return I18N.free;
+        return formatKgs(n) + ' ' + I18N.som;
+      }
 
       function render() {
         const arr = Array.from(selected).sort();
         if (arr.length === 0) {
-          summarySeats.textContent = 'None selected';
+          summarySeats.textContent = I18N.none;
           summarySeats.classList.add('summary-seats-empty');
         } else {
           summarySeats.textContent = arr.join(', ');
           summarySeats.classList.remove('summary-seats-empty');
         }
-        summaryTotal.textContent = formatKgs(arr.length * PRICE) + ' som';
+        const total = arr.length * PRICE;
+        summaryTotal.textContent = formatPrice(total);
         continueBtn.disabled = arr.length === 0;
         continueBtn.textContent = arr.length === 0
-          ? 'Continue to payment'
-          : 'Continue to payment · ' + arr.length + ' seat' + (arr.length === 1 ? '' : 's');
+          ? I18N.continue
+          : I18N.continue + ' · ' + arr.length + ' ' + (arr.length === 1 ? I18N.seat : I18N.seats);
       }
 
       function showError(msg) {
@@ -170,7 +193,6 @@
 
       seats.forEach(btn => {
         btn.addEventListener('click', () => {
-          clearError();
           const seat = btn.dataset.seat;
           if (selected.has(seat)) {
             selected.delete(seat);
@@ -178,52 +200,63 @@
             btn.setAttribute('aria-pressed', 'false');
           } else {
             if (selected.size >= maxSeats) {
-              showError('You can book up to ' + maxSeats + ' seats per order.');
+              showError(I18N.maxMsg);
               return;
             }
             selected.add(seat);
             btn.classList.add('selected');
             btn.setAttribute('aria-pressed', 'true');
           }
+          clearError();
           render();
         });
       });
 
       continueBtn.addEventListener('click', async () => {
-        clearError();
         const arr = Array.from(selected).sort();
-        if (arr.length === 0) return;
+        if (arr.length === 0) {
+          showError(I18N.chooseOne);
+          return;
+        }
+        clearError();
         continueBtn.disabled = true;
-        continueBtn.textContent = 'Reserving seats...';
+        continueBtn.textContent = I18N.reserving;
+
         try {
           const res = await fetch('/api/bookings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ showtimeId: SHOWTIME_ID, seats: arr })
           });
-          const data = await res.json();
-          if (!res.ok || !data.ok) {
-            showError(data.error || 'Could not reserve seats. Please try again.');
-            continueBtn.disabled = false;
-            render();
-            // If there were seat conflicts, mark them taken in the UI
-            if (data.conflicts && Array.isArray(data.conflicts)) {
-              data.conflicts.forEach(seat => {
-                const btn = document.querySelector('.seat[data-seat="' + seat + '"]');
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (res.status === 401 && data.redirect) {
+              window.location.href = data.redirect;
+              return;
+            }
+            if (data.taken && data.taken.length) {
+              showError(I18N.takenMsg + ' ' + data.taken.join(', ') + '.');
+              data.taken.forEach(seat => {
+                selected.delete(seat);
+                const btn = document.querySelector('[data-seat="' + CSS.escape(seat) + '"]');
                 if (btn) {
                   btn.classList.remove('selected');
                   btn.classList.add('taken');
                   btn.disabled = true;
-                  selected.delete(seat);
+                  btn.setAttribute('aria-pressed', 'false');
                 }
               });
+              render();
+            } else {
+              showError(data.error || I18N.reserveFail);
+              continueBtn.disabled = false;
               render();
             }
             return;
           }
           window.location.href = data.redirect;
         } catch (err) {
-          showError('Network error. Please check your connection and try again.');
+          showError(I18N.network);
           continueBtn.disabled = false;
           render();
         }
