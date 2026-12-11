@@ -1,0 +1,222 @@
+<%- include('partials/head', { pageTitle: 'Home' }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <%
+    const heroMovie = (featured && featured.length) ? featured[0] : null;
+    const otherMovies = (featured && featured.length) ? featured.slice(0, 4) : [];
+  %>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <% if (heroMovie) { %>
+        <img src="<%= heroMovie.poster_url %>" alt="">
+      <% } else { %>
+        <div class="hero-bg-placeholder"></div>
+      <% } %>
+      <div class="hero-overlay"></div>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-main">
+        <p class="hero-kicker">Now showing at Asman</p>
+        <h1 class="hero-title">
+          Cinema that feels<br><span class="italic">close to home.</span>
+        </h1>
+        <p class="hero-description">
+          From Kyrgyz epics to world classics — discover what's on, pick your seats, and make tonight a movie night in the heart of Bishkek.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/movies">
+            Browse now showing
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-outline" href="/top250">Explore Top 250</a>
+        </div>
+        <div class="hero-meta">
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">Location</span>
+            <span class="hero-meta-value">Bishkek, KG</span>
+          </div>
+          <div class="hero-meta-divider" aria-hidden="true"></div>
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">This week</span>
+            <span class="hero-meta-value"><%= featured.length %> films on screen</span>
+          </div>
+          <div class="hero-meta-divider" aria-hidden="true"></div>
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">Halls</span>
+            <span class="hero-meta-value">3 screens · cozy seats</span>
+          </div>
+        </div>
+      </div>
+
+      <% if (heroMovie) { %>
+        <div class="hero-aside">
+          <span class="hero-aside-label">Featured this week</span>
+          <h2 class="hero-aside-title"><%= heroMovie.title %></h2>
+          <p class="hero-aside-text">
+            <%= heroMovie.genre %> · <%= heroMovie.year %> · <%= heroMovie.duration_minutes %> min
+          </p>
+          <a class="hero-aside-link" href="/movies/<%= heroMovie.id %>">
+            View film & showtimes
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- NOW SHOWING -->
+  <section class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div class="section-heading-left">
+          <p class="eyebrow">Now showing</p>
+          <h2 class="section-title">On screen <span class="italic">this week.</span></h2>
+          <p class="section-lead">Fresh picks from Kyrgyz cinema alongside hand-picked world favourites. Book your seat before the lights go down.</p>
+        </div>
+        <a class="section-link" href="/movies">
+          See all films
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="movie-grid">
+        <% featured.forEach(movie => { %>
+          <article class="movie-card">
+            <a class="movie-poster-wrap" href="/movies/<%= movie.id %>">
+              <img class="movie-poster" src="<%= movie.poster_url %>" alt="<%= movie.title %> poster" loading="lazy">
+              <div class="movie-poster-overlay"></div>
+              <% if (movie.is_kyrgyz) { %>
+                <span class="movie-badge kyrgyz">Kyrgyz Film</span>
+              <% } %>
+              <% if (movie.rating) { %>
+                <span class="movie-rating-badge">★ <%= Number(movie.rating).toFixed(1) %></span>
+              <% } %>
+            </a>
+            <div class="movie-card-body">
+              <p class="movie-genre"><%= movie.genre %></p>
+              <h3 class="movie-title"><a href="/movies/<%= movie.id %>"><%= movie.title %></a></h3>
+              <p class="movie-origin"><%= movie.country %> · <%= movie.year %></p>
+              <div class="movie-meta">
+                <span><%= movie.duration_minutes %> min</span>
+                <span class="dot">·</span>
+                <span><%= movie.language %></span>
+              </div>
+              <div class="movie-card-footer">
+                <span class="movie-price">from <strong><%= formatKgs(movie.price_kgs) %></strong> som</span>
+                <a class="card-link" href="/movies/<%= movie.id %>">
+                  Book
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <!-- KYRGYZ CINEMA SPOTLIGHT -->
+  <section class="section" style="padding-top: 24px;">
+    <div class="container">
+      <div class="section-heading">
+        <div class="section-heading-left">
+          <p class="eyebrow">Kyrgyz Cinema Spotlight</p>
+          <h2 class="section-title">Our stories, <span class="italic">our screen.</span></h2>
+          <p class="section-lead">A home for Kyrgyz filmmaking — from beloved classics to the new voices shaping our cinema today. Every ticket supports local stories.</p>
+        </div>
+        <a class="section-link" href="/movies?filter=kyrgyz">
+          All Kyrgyz films
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="movie-grid">
+        <% kyrgyz.slice(0, 4).forEach(movie => { %>
+          <article class="movie-card">
+            <a class="movie-poster-wrap" href="/movies/<%= movie.id %>">
+              <img class="movie-poster" src="<%= movie.poster_url %>" alt="<%= movie.title %> poster" loading="lazy">
+              <div class="movie-poster-overlay"></div>
+              <span class="movie-badge kyrgyz">Kyrgyz Film</span>
+            </a>
+            <div class="movie-card-body">
+              <p class="movie-genre"><%= movie.genre %></p>
+              <h3 class="movie-title"><a href="/movies/<%= movie.id %>"><%= movie.title %></a></h3>
+              <p class="movie-origin"><%= movie.original_title %> · <%= movie.year %></p>
+              <div class="movie-meta">
+                <span><%= movie.duration_minutes %> min</span>
+                <span class="dot">·</span>
+                <span><%= movie.director %></span>
+              </div>
+              <div class="movie-card-footer">
+                <span class="movie-price">from <strong><%= formatKgs(movie.price_kgs) %></strong> som</span>
+                <a class="card-link" href="/movies/<%= movie.id %>">
+                  Book
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMDB TOP 250 TEASER -->
+  <section class="section" style="padding-top: 24px;">
+    <div class="container">
+      <div class="section-heading">
+        <div class="section-heading-left">
+          <p class="eyebrow">The Collection</p>
+          <h2 class="section-title">The IMDB <span class="italic">Top 250.</span></h2>
+          <p class="section-lead">The greatest films ever made, gathered in one place. Browse the full list, discover something new, and get inspired for your next watch.</p>
+        </div>
+        <a class="section-link" href="/top250">
+          View the full list
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="top250-table-wrap">
+        <table class="top250-table">
+          <thead>
+            <tr>
+              <th style="width:64px; text-align:center;">#</th>
+              <th style="width:72px;">Poster</th>
+              <th>Title</th>
+              <th>Year</th>
+              <th>Rating</th>
+              <th>Genre</th>
+              <th>Director</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% topPicks.forEach(m => { %>
+              <tr>
+                <td class="t-rank"><%= m.rank %></td>
+                <td class="t-poster">
+                  <img src="<%= m.poster_url %>" alt="<%= m.title %> poster" loading="lazy">
+                </td>
+                <td class="t-title">
+                  <div class="t-title-main"><a href="<%= m.imdb_url %>" target="_blank" rel="noopener noreferrer"><%= m.title %></a></div>
+                  <div class="t-title-meta">IMDB Top 250</div>
+                </td>
+                <td class="t-year"><%= m.year %></td>
+                <td class="t-rating"><span class="rating-star">★</span><%= Number(m.rating).toFixed(1) %></td>
+                <td class="t-genres"><%= (m.genres || []).slice(0, 2).join(', ') %></td>
+                <td class="t-director"><%= m.director %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

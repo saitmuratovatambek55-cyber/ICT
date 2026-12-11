@@ -1,0 +1,198 @@
+<%- include('partials/head', { pageTitle: 'Checkout' }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <%
+    function friendlyDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+  %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <a class="back-link" href="/movies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back to films
+      </a>
+      <p class="eyebrow">Checkout</p>
+      <h1 class="page-title">Complete your <span class="italic">booking.</span></h1>
+      <p class="page-lead">One last step — confirm your payment and your seats are yours.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="checkout-layout">
+        <div class="payment-card">
+          <div class="payment-card-header">
+            <div>
+              <h2 class="payment-title">Payment details</h2>
+              <p class="payment-sub">Enter your card details to pay for your tickets.</p>
+            </div>
+            <div class="payment-secure">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+              Secure checkout
+            </div>
+          </div>
+
+          <div class="card-visual" aria-hidden="true">
+            <div class="card-visual-top">
+              <div class="card-chip"></div>
+              <div class="card-brand">Asman</div>
+            </div>
+            <div class="card-visual-number" id="cardPreviewNumber">•••• •••• •••• ••••</div>
+            <div class="card-visual-bottom">
+              <div>
+                <span class="card-visual-label">Cardholder</span>
+                <span class="card-visual-value" id="cardPreviewName">YOUR NAME</span>
+              </div>
+              <div>
+                <span class="card-visual-label">Expires</span>
+                <span class="card-visual-value" id="cardPreviewExpiry">MM/YY</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="paymentError" class="form-message error" style="display:none;"></div>
+
+          <form id="paymentForm" class="payment-form" novalidate>
+            <input type="hidden" name="bookingId" value="<%= booking.id %>">
+
+            <div class="field">
+              <label class="input-label" for="cardName">Cardholder name</label>
+              <input class="input" type="text" id="cardName" name="cardName" autocomplete="cc-name" placeholder="Name as on card" required>
+            </div>
+
+            <div class="field">
+              <label class="input-label" for="cardNumber">Card number</label>
+              <input class="input" type="text" id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19" required>
+              <p class="input-hint">Demo payment — no real charge is made.</p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="input-label" for="expiry">Expiry date</label>
+                <input class="input" type="text" id="expiry" name="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" required>
+              </div>
+              <div class="field">
+                <label class="input-label" for="cvv">CVV</label>
+                <input class="input" type="password" id="cvv" name="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="payBtn">
+              Pay <%= formatKgs(booking.total_price_kgs) %> som
+            </button>
+          </form>
+
+          <div class="payment-demo-note">
+            <strong>Demo mode.</strong> This is a fully working checkout flow for the project demo. No real money is charged. Use any valid-looking 16-digit card number (Luhn-valid). Tip: numbers ending in <strong>0000</strong> will simulate a declined payment.
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <p class="eyebrow" style="margin-bottom: 18px;">Order summary</p>
+          <div class="summary-movie">
+            <img class="summary-poster" src="<%= booking.poster_url %>" alt="<%= booking.title %> poster">
+            <div class="summary-movie-info">
+              <h2 class="summary-movie-title"><%= booking.title %></h2>
+              <p class="summary-movie-meta">
+                <%= booking.language %><br>
+                <%= booking.duration_minutes %> min
+              </p>
+            </div>
+          </div>
+
+          <div class="summary-rows">
+            <div class="summary-row">
+              <span>Date</span>
+              <span><%= friendlyDate(booking.show_date) %></span>
+            </div>
+            <div class="summary-row">
+              <span>Time</span>
+              <span><%= booking.show_time %></span>
+            </div>
+            <div class="summary-row">
+              <span>Hall</span>
+              <span><%= booking.hall %></span>
+            </div>
+            <div class="summary-row">
+              <span>Seats</span>
+              <span><%= booking.seats.join(', ') %></span>
+            </div>
+            <div class="summary-row">
+              <span>Tickets</span>
+              <span><%= booking.seat_count %> × <%= formatKgs(booking.ticket_price) %> som</span>
+            </div>
+          </div>
+
+          <div class="summary-total">
+            <span class="summary-total-label">Total</span>
+            <span class="summary-total-value"><%= formatKgs(booking.total_price_kgs) %> som</span>
+          </div>
+
+          <p class="summary-note">Your seats are held for this booking. Complete payment to confirm your tickets.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+  <script>
+    (function () {
+      const form = document.getElementById('paymentForm');
+      const btn = document.getElementById('payBtn');
+      const errorBox = document.getElementById('paymentError');
+      const totalLabel = 'Pay <%= formatKgs(booking.total_price_kgs) %> som';
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+        errorBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearError();
+        btn.disabled = true;
+        btn.textContent = 'Processing payment...';
+
+        const payload = {
+          bookingId: form.bookingId.value,
+          cardName: form.cardName.value.trim(),
+          cardNumber: form.cardNumber.value.trim(),
+          expiry: form.expiry.value.trim(),
+          cvv: form.cvv.value.trim()
+        };
+
+        try {
+          const res = await fetch('/api/payments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showError(data.error || 'Payment failed. Please try again.');
+            btn.disabled = false;
+            btn.textContent = totalLabel;
+            return;
+          }
+          btn.textContent = 'Payment confirmed!';
+          window.location.href = data.redirect;
+        } catch (err) {
+          showError('Network error. Please check your connection and try again.');
+          btn.disabled = false;
+          btn.textContent = totalLabel;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

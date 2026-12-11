@@ -1,0 +1,86 @@
+<%- include('partials/head', { pageTitle: 'Now Showing' }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">Now showing</p>
+      <h1 class="page-title">What's on at <span class="italic">Asman.</span></h1>
+      <p class="page-lead">Pick a film, choose a time, and book your seat. From Kyrgyz stories to world cinema — all under one roof in Bishkek.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="filters-bar">
+        <div class="filter-tabs" aria-label="Filter movies">
+          <a class="filter-tab <%= filter === 'all' ? 'active' : '' %>" href="/movies?filter=all<%= q ? '&q=' + encodeURIComponent(q) : '' %>">All films</a>
+          <a class="filter-tab <%= filter === 'kyrgyz' ? 'active' : '' %>" href="/movies?filter=kyrgyz<%= q ? '&q=' + encodeURIComponent(q) : '' %>">Kyrgyz cinema</a>
+          <a class="filter-tab <%= filter === 'international' ? 'active' : '' %>" href="/movies?filter=international<%= q ? '&q=' + encodeURIComponent(q) : '' %>">International</a>
+        </div>
+
+        <form class="search-form" action="/movies" method="GET">
+          <input type="hidden" name="filter" value="<%= filter %>">
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </span>
+            <input class="input has-icon" type="text" name="q" placeholder="Search by title, genre, director..." value="<%= q %>" style="min-width: 280px;">
+          </div>
+          <button type="submit" class="btn btn-outline btn-small">Search</button>
+        </form>
+      </div>
+
+      <p class="results-count"><%= movies.length %> film<%= movies.length === 1 ? '' : 's' %> <%= q ? `for "${q}"` : 'on screen' %></p>
+
+      <% if (movies.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </div>
+          <h2 class="empty-title">No films found</h2>
+          <p class="empty-text">We couldn't find anything matching that search. Try a different title or clear the filter.</p>
+          <a class="btn btn-outline" href="/movies">Clear filters</a>
+        </div>
+      <% } else { %>
+        <div class="movie-grid">
+          <% movies.forEach(movie => { %>
+            <article class="movie-card">
+              <a class="movie-poster-wrap" href="/movies/<%= movie.id %>">
+                <img class="movie-poster" src="<%= movie.poster_url %>" alt="<%= movie.title %> poster" loading="lazy">
+                <div class="movie-poster-overlay"></div>
+                <% if (movie.is_kyrgyz) { %>
+                  <span class="movie-badge kyrgyz">Kyrgyz Film</span>
+                <% } %>
+                <% if (movie.rating) { %>
+                  <span class="movie-rating-badge">★ <%= Number(movie.rating).toFixed(1) %></span>
+                <% } %>
+              </a>
+              <div class="movie-card-body">
+                <p class="movie-genre"><%= movie.genre %></p>
+                <h3 class="movie-title"><a href="/movies/<%= movie.id %>"><%= movie.title %></a></h3>
+                <p class="movie-origin"><%= movie.country %> · <%= movie.year %></p>
+                <div class="movie-meta">
+                  <span><%= movie.duration_minutes %> min</span>
+                  <span class="dot">·</span>
+                  <span><%= movie.language %></span>
+                </div>
+                <div class="movie-card-footer">
+                  <span class="movie-price">from <strong><%= formatKgs(movie.price_kgs) %></strong> som</span>
+                  <a class="card-link" href="/movies/<%= movie.id %>">
+                    View & book
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </a>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

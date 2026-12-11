@@ -1,0 +1,104 @@
+<%- include('partials/head', { pageTitle: 'IMDB Top 250' }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="eyebrow">The collection</p>
+      <h1 class="page-title">The IMDB <span class="italic">Top 250.</span></h1>
+      <p class="page-lead">A hand-picked hall of fame — the greatest films ever made, as rated by millions of viewers around the world. Browse, search, and find your next favourite.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <form class="top250-controls" action="/top250" method="GET">
+        <div class="input-wrap" style="flex: 1 1 280px;">
+          <span class="input-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </span>
+          <input class="input has-icon" type="text" name="q" placeholder="Search by title, director, or actor..." value="<%= q %>">
+        </div>
+
+        <div class="select-wrap" style="flex: 0 0 200px;">
+          <select class="input" name="genre" aria-label="Filter by genre">
+            <option value="">All genres</option>
+            <% genres.forEach(g => { %>
+              <option value="<%= g %>" <%= genre === g ? 'selected' : '' %>><%= g %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="select-wrap" style="flex: 0 0 200px;">
+          <select class="input" name="sort" aria-label="Sort by">
+            <option value="rank" <%= sort === 'rank' ? 'selected' : '' %>>Sort: Rank</option>
+            <option value="rating" <%= sort === 'rating' ? 'selected' : '' %>>Sort: Rating</option>
+            <option value="year" <%= sort === 'year' ? 'selected' : '' %>>Sort: Year (newest)</option>
+            <option value="votes" <%= sort === 'votes' ? 'selected' : '' %>>Sort: Most voted</option>
+            <option value="title" <%= sort === 'title' ? 'selected' : '' %>>Sort: Title (A–Z)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-small">Apply</button>
+        <% if (q || genre || (sort && sort !== 'rank')) { %>
+          <a class="btn btn-ghost btn-small" href="/top250">Clear</a>
+        <% } %>
+      </form>
+
+      <p class="results-count">Showing <%= movies.length %> of 250 films<%= q ? ` for "${q}"` : '' %><%= genre ? ` in ${genre}` : '' %></p>
+
+      <% if (movies.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </div>
+          <h2 class="empty-title">No films found</h2>
+          <p class="empty-text">Try a different search, genre, or clear the filters to see the full list.</p>
+          <a class="btn btn-outline" href="/top250">Clear filters</a>
+        </div>
+      <% } else { %>
+        <div class="top250-table-wrap">
+          <table class="top250-table">
+            <thead>
+              <tr>
+                <th style="width:64px; text-align:center;">#</th>
+                <th style="width:72px;">Poster</th>
+                <th>Title</th>
+                <th>Year</th>
+                <th>Rating</th>
+                <th>Genre</th>
+                <th>Director</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% movies.forEach(m => { %>
+                <tr>
+                  <td class="t-rank"><%= m.rank %></td>
+                  <td class="t-poster">
+                    <img src="<%= m.poster_url %>" alt="<%= m.title %> poster" loading="lazy">
+                  </td>
+                  <td class="t-title">
+                    <div class="t-title-main">
+                      <a href="<%= m.imdb_url %>" target="_blank" rel="noopener noreferrer"><%= m.title %></a>
+                    </div>
+                    <div class="t-title-meta">
+                      <%= m.duration || '' %><% if (m.cast && m.cast.length) { %> · <%= m.cast.slice(0, 2).join(', ') %><% } %>
+                    </div>
+                  </td>
+                  <td class="t-year"><%= m.year %></td>
+                  <td class="t-rating"><span class="rating-star">★</span><%= Number(m.rating).toFixed(1) %></td>
+                  <td class="t-genres"><%= (m.genres || []).slice(0, 3).join(', ') %></td>
+                  <td class="t-director"><%= m.director || '—' %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

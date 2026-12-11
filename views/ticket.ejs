@@ -1,0 +1,113 @@
+<%- include('partials/head', { pageTitle: 'Ticket — ' + ticket.title }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <%
+    function friendlyDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+  %>
+
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <a class="back-link" href="/tickets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Back to my tickets
+      </a>
+      <p class="eyebrow">Your ticket</p>
+      <h1 class="page-title">You're going to <span class="italic">the cinema.</span></h1>
+      <p class="page-lead">Keep this confirmation handy. Show it at the entrance when you arrive at Asman Cinema.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container ticket-detail-layout">
+      <% if (justPaid) { %>
+        <div class="success-banner">
+          <div class="success-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <div>
+            <p class="success-title">Payment successful — your seats are confirmed!</p>
+            <p class="success-text">A confirmation for <strong><%= ticket.title %></strong> has been saved to your account. We can't wait to see you at Asman.</p>
+          </div>
+        </div>
+      <% } %>
+
+      <article class="ticket-card ticket-card-detail">
+        <img class="ticket-poster" src="<%= ticket.poster_url %>" alt="<%= ticket.title %> poster">
+        <div class="ticket-body" style="padding: 32px;">
+          <div class="ticket-top">
+            <div>
+              <% if (ticket.is_kyrgyz) { %>
+                <span class="pill pill-gold" style="margin-bottom: 10px;">Kyrgyz Film</span>
+              <% } %>
+            </div>
+            <span class="ticket-status <%= ticket.status === 'confirmed' ? 'confirmed' : 'pending' %>">
+              <%= ticket.status === 'confirmed' ? 'Confirmed' : 'Pending payment' %>
+            </span>
+          </div>
+
+          <h2 class="ticket-movie-title" style="font-size: 36px;"><%= ticket.title %></h2>
+          <% if (ticket.original_title && ticket.original_title !== ticket.title) { %>
+            <p class="ticket-original" style="font-size: 16px;"><%= ticket.original_title %></p>
+          <% } %>
+
+          <p style="font-size: 14px; color: #A8A9A6; margin-bottom: 24px;">
+            <%= ticket.duration_minutes %> min · <%= ticket.language %> · <%= ticket.year %>
+          </p>
+
+          <div class="ticket-details" style="grid-template-columns: repeat(4, minmax(0, auto)); gap: 16px 32px;">
+            <div>
+              <span class="ticket-detail-label">Date</span>
+              <span class="ticket-detail-value"><%= friendlyDate(ticket.show_date) %></span>
+            </div>
+            <div>
+              <span class="ticket-detail-label">Time</span>
+              <span class="ticket-detail-value" style="font-size: 18px; font-family: var(--serif); color: var(--paper);"><%= ticket.show_time %></span>
+            </div>
+            <div>
+              <span class="ticket-detail-label">Hall</span>
+              <span class="ticket-detail-value"><%= ticket.hall %></span>
+            </div>
+            <div>
+              <span class="ticket-detail-label">Seats</span>
+              <span class="ticket-detail-value" style="color: var(--gold-soft); font-weight: 600;"><%= ticket.seats.join(', ') %></span>
+            </div>
+          </div>
+        </div>
+        <div class="ticket-stub">
+          <div>
+            <p class="ticket-ref-label">Booking reference</p>
+            <p class="ticket-ref" style="font-size: 14px; margin-bottom: 18px;"><%= ticket.transaction_ref || ('ASM-' + String(ticket.id).padStart(6, '0')) %></p>
+
+            <p class="ticket-ref-label">Booked by</p>
+            <p class="ticket-ref" style="font-family: var(--sans); margin-bottom: 18px;"><%= currentUser.name %></p>
+
+            <% if (ticket.card_last4) { %>
+              <p class="ticket-ref-label">Paid with</p>
+              <p class="ticket-ref" style="font-family: var(--sans);">Card •••• <%= ticket.card_last4 %></p>
+            <% } %>
+          </div>
+          <div>
+            <p class="ticket-total"><%= formatKgs(ticket.total_price_kgs) %> <span style="font-size:14px; font-family: var(--sans); color:#A8A9A6;">som</span></p>
+            <p class="ticket-total-label"><%= ticket.seat_count %> ticket<%= ticket.seat_count === 1 ? '' : 's' %> · <%= ticket.payment_status === 'paid' ? 'Paid' : 'Awaiting payment' %></p>
+          </div>
+        </div>
+      </article>
+
+      <div style="display: flex; gap: 14px; margin-top: 28px; flex-wrap: wrap;">
+        <button class="btn btn-outline" onclick="window.print()" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:16px;height:16px;"><path d="M6 9V3h12v6M6 17H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+          Print ticket
+        </button>
+        <a class="btn btn-primary" href="/movies">Book another film</a>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<%- include('partials/head', { pageTitle: movie.title }) %>
+<body>
+  <%- include('partials/nav') %>
+
+  <%
+    function friendlyDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const todayD = new Date(today + 'T00:00:00');
+      const diffDays = Math.round((d - todayD) / 86400000);
+      const label = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      if (diffDays === 0) return { main: 'Today', sub: label };
+      if (diffDays === 1) return { main: 'Tomorrow', sub: label };
+      return { main: d.toLocaleDateString('en-GB', { weekday: 'long' }), sub: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) };
+    }
+  %>
+
+  <section class="movie-detail-hero">
+    <div class="movie-detail-hero-bg" aria-hidden="true">
+      <img src="<%= movie.poster_url %>" alt="">
+      <div class="movie-detail-hero-overlay"></div>
+    </div>
+
+    <div class="movie-detail-inner">
+      <div>
+        <img class="movie-detail-poster" src="<%= movie.poster_url %>" alt="<%= movie.title %> poster">
+      </div>
+
+      <div class="movie-detail-content">
+        <a class="back-link" href="/movies">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Back to all films
+        </a>
+
+        <div class="detail-badges">
+          <% if (movie.is_kyrgyz) { %>
+            <span class="pill pill-kyrgyz">Kyrgyz Cinema</span>
+          <% } %>
+          <span class="pill"><%= movie.genre %></span>
+          <span class="pill"><%= movie.year %></span>
+        </div>
+
+        <h1 class="movie-detail-title"><%= movie.title %></h1>
+        <% if (movie.original_title && movie.original_title !== movie.title) { %>
+          <p class="movie-detail-original"><%= movie.original_title %></p>
+        <% } %>
+
+        <div class="movie-detail-meta">
+          <span class="rating-star">★ <%= Number(movie.rating).toFixed(1) %></span>
+          <span class="sep">·</span>
+          <span><%= movie.duration_minutes %> min</span>
+          <span class="sep">·</span>
+          <span><%= movie.language %></span>
+          <span class="sep">·</span>
+          <span><%= movie.country %></span>
+        </div>
+
+        <p class="movie-detail-desc"><%= movie.description %></p>
+
+        <div class="detail-facts">
+          <div>
+            <span class="fact-label">Director</span>
+            <span class="fact-value"><%= movie.director || '—' %></span>
+          </div>
+          <div>
+            <span class="fact-label">Cast</span>
+            <span class="fact-value"><%= movie.cast || '—' %></span>
+          </div>
+          <div>
+            <span class="fact-label">Ticket price</span>
+            <span class="fact-value">from <%= formatKgs(movie.price_kgs) %> som</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="showtimes-section">
+    <div class="container">
+      <div class="section-heading">
+        <div class="section-heading-left">
+          <p class="eyebrow">Showtimes</p>
+          <h2 class="section-title">Choose a <span class="italic">time.</span></h2>
+          <p class="section-lead">Pick a session that suits you. Evening shows (after 18:00) include a small prime-time surcharge.</p>
+        </div>
+      </div>
+
+      <% const dates = Object.keys(byDate).sort(); %>
+      <% if (dates.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <h2 class="empty-title">No upcoming showtimes</h2>
+          <p class="empty-text">There are no scheduled sessions for this film at the moment. Please check back soon.</p>
+          <a class="btn btn-outline" href="/movies">Browse other films</a>
+        </div>
+      <% } else { %>
+        <% dates.forEach(dateStr => { const info = friendlyDate(dateStr); const slots = byDate[dateStr]; %>
+          <div class="date-group">
+            <h3 class="date-heading">
+              <span><%= info.main %></span>
+              <span class="date-label"><%= info.sub %></span>
+            </h3>
+            <div class="showtime-grid">
+              <% slots.forEach(st => { const soldOut = st.seats_left <= 0; %>
+                <% if (soldOut) { %>
+                  <div class="showtime-card soldout" aria-disabled="true">
+                    <div class="showtime-time"><%= st.show_time %></div>
+                    <div class="showtime-hall"><%= st.hall %></div>
+                    <div class="showtime-bottom">
+                      <span class="showtime-price"><%= formatKgs(st.price_kgs) %> som</span>
+                      <span class="showtime-seats soldout">Sold out</span>
+                    </div>
+                  </div>
+                <% } else { %>
+                  <a class="showtime-card" href="/book/<%= st.id %>">
+                    <div class="showtime-time"><%= st.show_time %></div>
+                    <div class="showtime-hall"><%= st.hall %></div>
+                    <div class="showtime-bottom">
+                      <span class="showtime-price"><%= formatKgs(st.price_kgs) %> som</span>
+                      <span class="showtime-seats <%= st.seats_left <= 8 ? 'low' : '' %>">
+                        <%= st.seats_left %> seat<%= st.seats_left === 1 ? '' : 's' %> left
+                      </span>
+                    </div>
+                  </a>
+                <% } %>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+  </section>
+
+  <%- include('partials/footer') %>
+  <script src="/public/js/main.js"></script>
+</body>
+</html>

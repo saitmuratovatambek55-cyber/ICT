@@ -1,0 +1,350 @@
+/**
+ * Seeds the database with:
+ *  - IMDB Top 250 movies (from src/data/top250.json)
+ *  - Asman Cinema's curated "Now Showing" lineup (Kyrgyz + international)
+ *  - Showtimes for the next 7 days
+ *
+ * Safe to run multiple times (idempotent).
+ */
+const fs = require('fs');
+const path = require('path');
+const { db } = require('./database');
+
+const TOP250_PATH = path.join(__dirname, '../data/top250.json');
+
+function seedTop250() {
+  const count = db.prepare('SELECT COUNT(*) AS c FROM top250').get().c;
+  if (count > 0) return { seeded: false, count };
+
+  const raw = JSON.parse(fs.readFileSync(TOP250_PATH, 'utf-8'));
+  const insert = db.prepare(`
+    INSERT OR REPLACE INTO top250
+      (rank, imdb_id, title, year, duration, duration_minutes, certificate, rating,
+       votes_display, votes_count, imdb_url, poster_url, genres, director, cast, description)
+    VALUES
+      (@rank, @imdb_id, @title, @year, @duration, @duration_minutes, @certificate, @rating,
+       @votes_display, @votes_count, @imdb_url, @poster_url, @genres, @director, @cast, @description)
+  `);
+
+  const tx = db.transaction((rows) => {
+    for (const r of rows) {
+      insert.run({
+        rank: r.rank,
+        imdb_id: r.imdb_id || null,
+        title: r.title,
+        year: r.year || null,
+        duration: r.duration || null,
+        duration_minutes: r.duration_minutes || null,
+        certificate: r.certificate || null,
+        rating: r.rating || null,
+        votes_display: r.votes_display || null,
+        votes_count: r.votes_count || null,
+        imdb_url: r.imdb_url || null,
+        poster_url: r.poster_url || null,
+        genres: JSON.stringify(r.genres || []),
+        director: r.director || null,
+        cast: JSON.stringify(r.cast || []),
+        description: r.description || null,
+      });
+    }
+  });
+
+  tx(raw);
+  return { seeded: true, count: raw.length };
+}
+
+const CINEMA_MOVIES = [
+  {
+    title: 'Kurmanjan Datka: Queen of the Mountains',
+    original_title: 'Курманжан Датка',
+    description: 'The sweeping true story of Kurmanjan Datka, the legendary "Alai Queen" who united the Kyrgyz tribes and steered her people through the storms of colonial conquest. A fierce, intimate epic about courage, sacrifice, and a woman who became a nation\'s spine.',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/en/c/c8/Queen_of_the_Mountains.jpg',
+    backdrop_url: null,
+    genre: 'Historical Drama, Epic',
+    duration_minutes: 135,
+    year: 2014,
+    rating: 8.2,
+    director: 'Sadyk Sher-Niyaz',
+    cast: 'Elina Abai Kyzy, Nasira Mambetova, Jamal Seidakmatova, Aziz Muradillayev',
+    language: 'Kyrgyz, Russian',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 1,
+    is_now_showing: 1,
+    price_kgs: 450,
+  },
+  {
+    title: "Heaven Is Beneath Mother's Feet",
+    original_title: 'Бейиш — эненин таманында',
+    description: 'Adil, a 35-year-old man with an intellectual disability, lives with his 75-year-old mother Raikhan in a small town. When he learns that taking his mother to Mecca will grant her a place in heaven, he sets off on foot across Central Asia, pushing her in a wheelbarrow. A tender, devastating road movie about devotion that moves mountains.',
+    poster_url: "https://upload.wikimedia.org/wikipedia/en/8/84/Heaven_is_Beneath_Mother%27s_Feet_poster.jpg",
+    backdrop_url: null,
+    genre: 'Drama, Adventure',
+    duration_minutes: 140,
+    year: 2024,
+    rating: 8.4,
+    director: 'Ruslan Akun',
+    cast: 'Emil Esenaliev, Anarkul Nazarkulova, Bolot Tentimyshov',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 1,
+    is_now_showing: 1,
+    price_kgs: 400,
+  },
+  {
+    title: 'Black Red Yellow',
+    original_title: 'Кара Кызыл Сары',
+    description: 'A master carpet weaver named Turdugul travels the high valleys of Kyrgyzstan, her craft binding together the lives of those she meets. When she falls for a married herder, a forbidden love blooms — one that echoes across decades. Winner of the Golden Goblet at the Shanghai International Film Festival.',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/en/f/fb/Black_Red_Yellow_film_poster.jpg',
+    backdrop_url: null,
+    genre: 'Drama, Romance',
+    duration_minutes: 93,
+    year: 2025,
+    rating: 8.1,
+    director: 'Aktan Arym Kubat',
+    cast: 'Nargiza Mamatkulova, Aigul Busurmankulova, Mirlan Abdykalykov',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 1,
+    is_now_showing: 1,
+    price_kgs: 400,
+  },
+  {
+    title: 'Centaur',
+    original_title: 'Кентавр',
+    description: 'In a quiet Kyrgyz village, a former film projectionist known as Centaur steals racehorses at night — not for money, but to set them free. Part myth, part moral reckoning, Aktan Arym Kubat\'s hypnotic drama asks what it means to remain free in a world that keeps trying to break you.',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/en/b/bc/Centaur_poster.jpg',
+    backdrop_url: null,
+    genre: 'Drama',
+    duration_minutes: 99,
+    year: 2017,
+    rating: 7.8,
+    director: 'Aktan Arym Kubat',
+    cast: 'Aktan Arym Kubat, Nuraly Tursunkojoev, Zarema Asanalieva, Taalaikan Abazova',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 350,
+  },
+  {
+    title: 'Shambala',
+    original_title: 'Шамбала',
+    description: 'Inspired by Chingiz Aitmatov\'s "The White Ship", this luminous tale follows a young boy in a mountain forest who finds solace in his grandfather\'s legends of the Horned Mother Deer. As the adult world around him hardens, the boy\'s innocent faith becomes an act of quiet rebellion.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BMzQ1NDE4YzctOTVhZC00NDgzLTg3NDQtYzI2YTIzYmM4MDQ5XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Drama, Family',
+    duration_minutes: 98,
+    year: 2020,
+    rating: 7.6,
+    director: 'Artykpai Suyundukov',
+    cast: 'Taalaikan Abazova, Nazbiike Aidarova, Artur Amanaliev, Nasreddin Dubashev',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 300,
+  },
+  {
+    title: 'Beshkempir the Adopted Son',
+    original_title: 'Бешкемпир',
+    description: 'In a Kyrgyz village, five grandmothers raise a foundling boy together. Years later, on the cusp of adolescence, Beshkempir discovers the truth of his origins — and the small, tender world he knew begins to shift. A landmark of Kyrgyz cinema, shot in luminous black and white.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BMTI5ODE3MTg2N15BMl5BanBnXkFtZTcwMTcyOTEyMQ@@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Drama, Coming-of-age',
+    duration_minutes: 81,
+    year: 1998,
+    rating: 7.9,
+    director: 'Aktan Arym Kubat',
+    cast: 'Mirlan Abdykalykov, Adir Abilkassimov, Mirlan Cinkozoev, Bakit Dzhylkychiev',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 250,
+  },
+  {
+    title: 'Running to the Sky',
+    original_title: 'Жөө Күлүк',
+    description: 'Twelve-year-old Jekshen is a gifted runner living in a remote mountain village with his alcoholic father. When a local teacher spots his talent, Jekshen is offered a chance to race in the city — and to outrun the life that was written for him.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BOGEzNmEwZTAtYmI2Yy00ZTM1LWJhMGMtZGJiZTljN2FkMjkwXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Drama, Sport',
+    duration_minutes: 88,
+    year: 2019,
+    rating: 7.5,
+    director: 'Mirlan Abdykalykov',
+    cast: 'Temirlan Asankadyrov, Ruslan Orozakunov, Meerim Atantaeva, Ilim Kalmuratov',
+    language: 'Kyrgyz',
+    country: 'Kyrgyzstan',
+    is_kyrgyz: 1,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 300,
+  },
+  {
+    title: 'Dune: Part Two',
+    original_title: 'Dune: Part Two',
+    description: 'Paul Atreides unites with the Fremen while on a warpath of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the universe, he endeavors to prevent a terrible future only he can foresee.',
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BNTc0YmQxMjEtODI5MC00NjFiLTlkMWUtOGQ5NjFmYWUyZGJhXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Sci-Fi, Adventure',
+    duration_minutes: 166,
+    year: 2024,
+    rating: 8.6,
+    director: 'Denis Villeneuve',
+    cast: 'Timothée Chalamet, Zendaya, Rebecca Ferguson, Josh Brolin, Austin Butler',
+    language: 'English',
+    country: 'USA',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 550,
+  },
+  {
+    title: 'Interstellar',
+    original_title: 'Interstellar',
+    description: "When Earth becomes uninhabitable, a team of former NASA pilots is sent through a wormhole near Saturn to find a new home for mankind. A breathtaking voyage through love, time, and the infinite.",
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BYzdjMDAxZGItMjI2My00ODA1LTlkNzItOWFjMDU5ZDJlYWY3XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Sci-Fi, Drama',
+    duration_minutes: 169,
+    year: 2014,
+    rating: 8.7,
+    director: 'Christopher Nolan',
+    cast: 'Matthew McConaughey, Anne Hathaway, Jessica Chastain, Michael Caine',
+    language: 'English',
+    country: 'USA',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 450,
+  },
+  {
+    title: 'Spirited Away',
+    original_title: '千と千尋の神隠し',
+    description: "During her family's move to the suburbs, a sullen 10-year-old girl wanders into a world ruled by gods, witches, and spirits, where humans are transformed into beasts. Hayao Miyazaki's hand-drawn masterpiece about courage, identity, and growing up.",
+    poster_url: 'https://m.media-amazon.com/images/M/MV5BNTEyNmEwOWUtYzkyOC00ZTQ4LTllZmUtMjk0Y2YwOGUzYjRiXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
+    backdrop_url: null,
+    genre: 'Animation, Fantasy',
+    duration_minutes: 125,
+    year: 2001,
+    rating: 8.6,
+    director: 'Hayao Miyazaki',
+    cast: 'Rumi Hiiragi, Miyu Irino, Mari Natsuki, Takashi Naito',
+    language: 'Japanese',
+    country: 'Japan',
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 350,
+  }
+];
+
+function seedMovies() {
+  const count = db.prepare('SELECT COUNT(*) AS c FROM movies').get().c;
+  if (count > 0) return { seeded: false, count };
+
+  const insert = db.prepare(`
+    INSERT INTO movies
+      (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
+       rating, director, cast, language, country, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+    VALUES
+      (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
+       @rating, @director, @cast, @language, @country, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+  `);
+
+  const tx = db.transaction((rows) => {
+    for (const r of rows) insert.run(r);
+  });
+  tx(CINEMA_MOVIES);
+  return { seeded: true, count: CINEMA_MOVIES.length };
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function formatDate(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function seedShowtimes() {
+  const count = db.prepare('SELECT COUNT(*) AS c FROM showtimes').get().c;
+  if (count > 0) return { seeded: false, count };
+
+  const movies = db.prepare('SELECT id, price_kgs, is_kyrgyz, duration_minutes FROM movies WHERE is_now_showing = 1').all();
+  if (movies.length === 0) return { seeded: false, count: 0 };
+
+  const insert = db.prepare(`
+    INSERT INTO showtimes (movie_id, show_date, show_time, hall, price_kgs, total_seats)
+    VALUES (@movie_id, @show_date, @show_time, @hall, @price_kgs, @total_seats)
+  `);
+
+  // 4 time slots per day rotated across movies.
+  const timeSlots = ['10:30', '13:00', '16:00', '19:00', '21:30'];
+  const halls = ['Hall 1 — Grand', 'Hall 2 — Cozy', 'Hall 3 — IMAX'];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const tx = db.transaction(() => {
+    for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + dayOffset);
+      const dateStr = formatDate(d);
+
+      movies.forEach((movie, idx) => {
+        // Each movie gets 2-3 showtimes per day, varying by day.
+        const slotsForDay = [];
+        // Always give a prime-time slot
+        slotsForDay.push(timeSlots[(idx + dayOffset) % timeSlots.length]);
+        // Add a second slot
+        slotsForDay.push(timeSlots[(idx + dayOffset + 2) % timeSlots.length]);
+        // Featured / Kyrgyz films get a third slot on weekends (Fri/Sat/Sun)
+        const dayOfWeek = d.getDay(); // 0 Sun
+        if (movie.is_kyrgyz && (dayOfWeek === 0 || dayOfWeek === 5 || dayOfWeek === 6)) {
+          slotsForDay.push(timeSlots[(idx + dayOffset + 4) % timeSlots.length]);
+        }
+
+        const uniqueSlots = [...new Set(slotsForDay)].sort();
+        uniqueSlots.forEach((time, i) => {
+          const hall = halls[(idx + i) % halls.length];
+          // Evening premium: +50 KGS after 18:00
+          const hour = parseInt(time.split(':')[0], 10);
+          const eveningPremium = hour >= 18 ? 50 : 0;
+          const price = movie.price_kgs + eveningPremium;
+          insert.run({
+            movie_id: movie.id,
+            show_date: dateStr,
+            show_time: time,
+            hall,
+            price_kgs: price,
+            total_seats: 48,
+          });
+        });
+      });
+    }
+  });
+
+  tx();
+  const total = db.prepare('SELECT COUNT(*) AS c FROM showtimes').get().c;
+  return { seeded: true, count: total };
+}
+
+function seedAll() {
+  const top250 = seedTop250();
+  const movies = seedMovies();
+  const showtimes = seedShowtimes();
+  return { top250, movies, showtimes };
+}
+
+// Run directly: `node src/db/seed.js`
+if (require.main === module) {
+  const result = seedAll();
+  console.log('Seed complete:', JSON.stringify(result, null, 2));
+}
+
+module.exports = { seedAll, seedTop250, seedMovies, seedShowtimes };
