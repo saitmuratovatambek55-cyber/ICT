@@ -117,9 +117,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// ---------- Auth (optional sign-in) ----------
-// The site is browsable without an account. Actions that need an account
-// (tickets, watchlist, booking, admin) are protected by per-route middleware.
+// ---------- Auth gate ----------
+// Visitors must sign in/sign up before using the site.
 const PUBLIC_PATHS = new Set(['/welcome', '/login', '/register', '/favicon.ico']);
 function isPublic(req) {
   if (PUBLIC_PATHS.has(req.path)) return true;
@@ -127,6 +126,20 @@ function isPublic(req) {
   if (req.path === '/api/health') return true;
   return false;
 }
+
+app.use((req, res, next) => {
+  if (isPublic(req)) return next();
+  if (req.session && req.session.user) return next();
+  // Hide admin routes completely.
+  if (req.path.startsWith('/admin')) {
+    return res.status(404).render('404', { message: 'Page not found.' });
+  }
+  // For API/AJAX requests return 401 JSON, otherwise redirect to welcome.
+  if (req.path.startsWith('/api/') || req.xhr || (req.headers.accept || '').includes('application/json')) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  return res.redirect('/welcome');
+});
 
 // ---------- Helpers ----------
 function requireAuth(req, res, next) {

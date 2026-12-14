@@ -2526,3 +2526,53 @@ html[data-theme="light"] .badge-free { color: #3E7D61; background: rgba(127,181,
 html[data-theme="light"] .library-card { background: #fff; }
 html[data-theme="light"] .library-item-title { color: #1C1A17; }
 html[data-theme="light"] .watch-panel { background: #FBF8F3; }
+
+/* ---------- Auth improvements ---------- */
+.input-password-wrap {
+  position: relative;
+}
+.input-password-wrap .input {
+  padding-right: 46px;
+}
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #8F9296;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.password-toggle:hover { color: var(--paper); background: rgba(255,255,255,0.04); }
+.input-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #8F9296;
+  line-height: 1.5;
+}
+.signup-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 20px;
+  padding: 12px 14px;
+  background: rgba(127,181,154,0.08);
+  border: 1px solid rgba(127,181,154,0.2);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #A8CDBA;
+}
+html[data-theme="light"] .signup-note {
+  color: #3E6B58;
+  background: rgba(127,181,154,0.10);
+}
+html[data-theme="light"] .password-toggle { color: #6B6760; }
+html[data-theme="light"] .password-toggle:hover { color: #1C1A17; background: rgba(0,0,0,0.04); }

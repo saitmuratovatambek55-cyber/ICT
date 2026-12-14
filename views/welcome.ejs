@@ -75,9 +75,14 @@
             </div>
             <div class="field">
               <label class="input-label" for="login-password"><%= t('password') %></label>
-              <input class="input" type="password" id="login-password" name="password" autocomplete="current-password" placeholder="••••••" required>
+              <div class="input-password-wrap">
+                <input class="input" type="password" id="login-password" name="password" autocomplete="current-password" placeholder="••••••" required>
+                <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block auth-submit"><%= t('welcome_signin_tab') %></button>
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="loginSubmitBtn"><%= t('welcome_signin_tab') %></button>
           </form>
 
           <p class="auth-alt"><%= t('no_account') %> <a href="#" data-switch="register"><%= t('create_account') %></a></p>
@@ -104,14 +109,31 @@
             <div class="field-row">
               <div class="field">
                 <label class="input-label" for="reg-password"><%= t('password') %></label>
-                <input class="input" type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="••••••" required>
+                <div class="input-password-wrap">
+                  <input class="input" type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="••••••" required minlength="6">
+                  <button type="button" class="password-toggle" data-toggle-password="reg-password" aria-label="Show password">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <p class="input-hint"><%= lang === 'ky' ? 'Кеминде 6 белги.' : (lang === 'ru' ? 'Минимум 6 символов.' : 'At least 6 characters.') %></p>
               </div>
               <div class="field">
                 <label class="input-label" for="reg-confirm"><%= t('confirm_password') %></label>
-                <input class="input" type="password" id="reg-confirm" name="confirm" autocomplete="new-password" placeholder="••••••" required>
+                <div class="input-password-wrap">
+                  <input class="input" type="password" id="reg-confirm" name="confirm" autocomplete="new-password" placeholder="••••••" required minlength="6">
+                  <button type="button" class="password-toggle" data-toggle-password="reg-confirm" aria-label="Show password">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block auth-submit"><%= t('create_account') %></button>
+
+            <div class="signup-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="flex-shrink:0; margin-top:2px;"><path d="M20 6L9 17l-5-5"/></svg>
+              <span><%= lang === 'ky' ? 'Аккаунт түзгөндөн кийин дароо сайтка киресиз. Email жана сырсөзүңүз сакталат.' : (lang === 'ru' ? 'После создания аккаунта вы сразу войдёте на сайт. Ваш email и пароль сохранятся.' : 'After creating your account, you will enter the website immediately. Your email and password will be saved.') %></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="registerSubmitBtn"><%= t('create_account') %></button>
           </form>
 
           <p class="auth-alt"><%= t('have_account') %> <a href="#" data-switch="login"><%= t('welcome_signin_tab') %></a></p>
@@ -139,6 +161,39 @@
       document.querySelectorAll('[data-switch]').forEach(a => {
         a.addEventListener('click', (e) => { e.preventDefault(); show(a.dataset.switch); });
       });
+
+      // Password toggles
+      document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.getAttribute('data-toggle-password'));
+          if (!input) return;
+          const isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        });
+      });
+
+      // Prevent double submit and show loading state
+      const registerForm = document.querySelector('#panel-register form');
+      const loginForm = document.querySelector('#panel-login form');
+      const lang = document.documentElement.lang || 'ky';
+      const msg = {
+        creating: lang === 'ky' ? 'Аккаунт түзүлүүдө...' : (lang === 'ru' ? 'Создание аккаунта...' : 'Creating account...'),
+        signingIn: lang === 'ky' ? 'Кирүүдө...' : (lang === 'ru' ? 'Вход...' : 'Signing in...')
+      };
+
+      if (registerForm) {
+        registerForm.addEventListener('submit', () => {
+          const btn = document.getElementById('registerSubmitBtn');
+          if (btn) { btn.disabled = true; btn.textContent = msg.creating; }
+        });
+      }
+      if (loginForm) {
+        loginForm.addEventListener('submit', () => {
+          const btn = document.getElementById('loginSubmitBtn');
+          if (btn) { btn.disabled = true; btn.textContent = msg.signingIn; }
+        });
+      }
     })();
   </script>
 </body>
