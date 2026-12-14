@@ -235,21 +235,21 @@ app.post('/register', (req, res) => {
     const form = { name, email, phone };
 
     if (!name || name.length < 2) {
-      return res.status(400).render('welcome', { error: 'Please enter your full name (at least 2 characters).', form, mode: 'register' });
+      return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Толук атыңызды жазыңыз (кеминде 2 белги).' : (res.locals.lang==='ru' ? 'Введите полное имя (минимум 2 символа).' : 'Please enter your full name (at least 2 characters).')), form, mode: 'register' });
     }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).render('welcome', { error: 'Please enter a valid email address.', form, mode: 'register' });
+      return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Туура email дарегин жазыңыз.' : (res.locals.lang==='ru' ? 'Введите корректный email адрес.' : 'Please enter a valid email address.')), form, mode: 'register' });
     }
     if (!password || password.length < 6) {
-      return res.status(400).render('welcome', { error: 'Password must be at least 6 characters.', form, mode: 'register' });
+      return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Сырсөз кеминде 6 белгиден турушу керек.' : (res.locals.lang==='ru' ? 'Пароль должен быть не менее 6 символов.' : 'Password must be at least 6 characters.')), form, mode: 'register' });
     }
     if (password !== confirm) {
-      return res.status(400).render('welcome', { error: 'Passwords do not match.', form, mode: 'register' });
+      return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Сырсөздөр дал келбейт.' : (res.locals.lang==='ru' ? 'Пароли не совпадают.' : 'Passwords do not match.')), form, mode: 'register' });
     }
 
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) {
-      return res.status(409).render('welcome', { error: 'An account with this email already exists. Please sign in.', form, mode: 'register' });
+      return res.status(409).render('welcome', { error: (res.locals.lang==='ky' ? 'Бул email менен аккаунт мурунтан бар. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт с таким email уже существует. Войдите.' : 'An account with this email already exists. Please sign in.')), form, mode: 'register' });
     }
 
     const hash = bcrypt.hashSync(password, 10);
@@ -259,11 +259,32 @@ app.post('/register', (req, res) => {
     ).run(name, email, phone || null, hash, role);
 
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
-    req.session.user = sanitizeUser(user);
-    return req.session.save(() => res.redirect('/'));
+    const safeUser = sanitizeUser(user);
+    req.session.regenerate((regenErr) => {
+      if (regenErr) {
+        console.error('Register session regenerate error:', regenErr);
+        // Fallback: try setting on existing session
+        req.session.user = safeUser;
+        return req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error('Register session save error:', saveErr);
+            return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Аккаунт түзүлдү, бирок кирүү ишке ашкан жок. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт создан, но вход не выполнен. Пожалуйста, войдите.' : 'Account created, but sign-in failed. Please sign in.')), form: { email }, mode: 'login' });
+          }
+          return res.redirect('/');
+        });
+      }
+      req.session.user = safeUser;
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error('Register session save error:', saveErr);
+          return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Аккаунт түзүлдү, бирок кирүү ишке ашкан жок. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт создан, но вход не выполнен. Пожалуйста, войдите.' : 'Account created, but sign-in failed. Please sign in.')), form: { email }, mode: 'login' });
+        }
+        return res.redirect('/');
+      });
+    });
   } catch (err) {
     console.error('Register error:', err);
-    return res.status(500).render('welcome', { error: 'Something went wrong. Please try again.', form: req.body, mode: 'register' });
+    return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Бир нерсе туура болбоду. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Что-то пошло не так. Попробуйте снова.' : 'Something went wrong. Please try again.')), form: req.body, mode: 'register' });
   }
 });
 
@@ -274,12 +295,12 @@ app.post('/login', (req, res) => {
     const form = { email };
 
     if (!email || !password) {
-      return res.status(400).render('welcome', { error: 'Please enter your email and password.', form, mode: 'login' });
+      return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Email жана сырсөздү жазыңыз.' : (res.locals.lang==='ru' ? 'Введите email и пароль.' : 'Please enter your email and password.')), form, mode: 'login' });
     }
 
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user || !bcrypt.compareSync(password, user.password_hash)) {
-      return res.status(401).render('welcome', { error: 'Incorrect email or password.', form, mode: 'login' });
+      return res.status(401).render('welcome', { error: (res.locals.lang==='ky' ? 'Email же сырсөз туура эмес.' : (res.locals.lang==='ru' ? 'Неверный email или пароль.' : 'Incorrect email or password.')), form, mode: 'login' });
     }
 
     // Auto-promote the configured owner on login.
@@ -288,11 +309,32 @@ app.post('/login', (req, res) => {
       user.role = 'admin';
     }
 
-    req.session.user = sanitizeUser(user);
-    return req.session.save(() => res.redirect('/'));
+    const safeUser = sanitizeUser(user);
+    req.session.regenerate((regenErr) => {
+      if (regenErr) {
+        console.error('Login session regenerate error:', regenErr);
+        // Fallback: try setting on existing session
+        req.session.user = safeUser;
+        return req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error('Login session save error:', saveErr);
+            return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Сессия башталбады. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Не удалось начать сессию. Попробуйте снова.' : 'Could not start your session. Please try again.')), form, mode: 'login' });
+          }
+          return res.redirect('/');
+        });
+      }
+      req.session.user = safeUser;
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error('Login session save error:', saveErr);
+          return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Сессия башталбады. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Не удалось начать сессию. Попробуйте снова.' : 'Could not start your session. Please try again.')), form, mode: 'login' });
+        }
+        return res.redirect('/');
+      });
+    });
   } catch (err) {
     console.error('Login error:', err);
-    return res.status(500).render('welcome', { error: 'Something went wrong. Please try again.', form: { email: req.body.email }, mode: 'login' });
+    return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Бир нерсе туура болбоду. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Что-то пошло не так. Попробуйте снова.' : 'Something went wrong. Please try again.')), form: { email: req.body.email }, mode: 'login' });
   }
 });
 
@@ -960,7 +1002,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err);
   if (res.headersSent) return next(err);
-  res.status(500).render('404', { message: 'Something went wrong. Please try again.' });
+  res.status(500).render('404', { message: (res.locals.lang==='ky' ? 'Бир нерсе туура болбоду. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Что-то пошло не так. Попробуйте снова.' : 'Something went wrong. Please try again.')) });
 });
 
 // Periodic cleanup for abandoned pending bookings.
