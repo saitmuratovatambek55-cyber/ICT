@@ -62,6 +62,8 @@ function initSchema() {
       language TEXT,
       country TEXT,
       trailer_url TEXT,
+      video_url TEXT,
+      is_free_watch INTEGER NOT NULL DEFAULT 0,
       is_kyrgyz INTEGER NOT NULL DEFAULT 0,
       is_featured INTEGER NOT NULL DEFAULT 0,
       is_now_showing INTEGER NOT NULL DEFAULT 1,
@@ -124,6 +126,26 @@ function initSchema() {
       expires_at INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS watchlist (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      movie_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE CASCADE,
+      UNIQUE(user_id, movie_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS watch_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      movie_id INTEGER NOT NULL,
+      watched_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE CASCADE,
+      UNIQUE(user_id, movie_id)
+    );
+
     CREATE TABLE IF NOT EXISTS top250 (
       rank INTEGER PRIMARY KEY,
       imdb_id TEXT,
@@ -148,6 +170,8 @@ function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
     CREATE INDEX IF NOT EXISTS idx_booking_seats_showtime ON booking_seats(showtime_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id);
+    CREATE INDEX IF NOT EXISTS idx_watch_history_user ON watch_history(user_id);
   `);
 }
 
@@ -162,5 +186,7 @@ function ensureColumn(table, column, definition) {
 }
 ensureColumn('users', 'role', "TEXT NOT NULL DEFAULT 'user'");
 ensureColumn('movies', 'trailer_url', 'TEXT');
+ensureColumn('movies', 'video_url', 'TEXT');
+ensureColumn('movies', 'is_free_watch', 'INTEGER NOT NULL DEFAULT 0');
 
 module.exports = { db, DB_PATH };

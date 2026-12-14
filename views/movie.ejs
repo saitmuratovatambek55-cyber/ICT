@@ -38,6 +38,9 @@
           <% if (movie.is_kyrgyz) { %>
             <span class="pill pill-kyrgyz"><%= t('kyrgyz_cinema') %></span>
           <% } %>
+          <% if (movie.is_free_watch) { %>
+            <span class="pill" style="background: rgba(127,181,154,0.14); color:#9FD3BA; border-color: rgba(127,181,154,0.28);"><%= lang === 'ky' ? 'Акысыз көрүү' : (lang === 'ru' ? 'Смотреть бесплатно' : 'Free to watch') %></span>
+          <% } %>
           <span class="pill"><%= movie.genre %></span>
           <span class="pill"><%= movie.year %></span>
         </div>
@@ -58,13 +61,23 @@
         </div>
 
         <p class="movie-detail-desc"><%= movie.description %></p>
-        <% if (movie.trailer_url) { %>
-          <div style="margin-bottom: 24px;">
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 24px; align-items:center;">
+          <% if (movie.trailer_url) { %>
             <a class="btn btn-outline btn-small" href="<%= movie.trailer_url %>" target="_blank" rel="noopener noreferrer">
               ▶ <%= lang === 'ky' ? 'Трейлер көрүү' : (lang === 'ru' ? 'Смотреть трейлер' : 'Watch trailer') %>
             </a>
-          </div>
-        <% } %>
+          <% } %>
+          <% if (movie.is_free_watch && movie.video_url) { %>
+            <a class="btn btn-primary btn-small" href="#watch-now" id="watchNowBtn">
+              ▶ <%= lang === 'ky' ? 'Акысыз көрүү' : (lang === 'ru' ? 'Смотреть бесплатно' : 'Watch free') %>
+            </a>
+            <span class="badge-free"><%= t('free') %></span>
+          <% } %>
+          <button type="button" class="btn btn-ghost btn-small" id="watchlistBtn" data-movie-id="<%= movie.id %>" data-saved="<%= inWatchlist ? '1' : '0' %>">
+            <span id="watchlistBtnText"><%= inWatchlist ? (lang === 'ky' ? '✓ Сакталган' : (lang === 'ru' ? '✓ Сохранено' : '✓ Saved to watchlist')) : (lang === 'ky' ? '+ Көрүү тизмесине' : (lang === 'ru' ? '+ В список просмотра' : '+ Add to watchlist')) %></span>
+          </button>
+        </div>
 
         <div class="detail-facts">
           <div>
@@ -83,6 +96,25 @@
       </div>
     </div>
   </section>
+
+  <% if (movie.is_free_watch && movie.video_url) { %>
+  <section class="section" id="watch-now" style="padding-top: 40px; padding-bottom: 10px;">
+    <div class="container">
+      <div class="watch-panel">
+        <p class="eyebrow" style="margin-bottom: 10px;"><%= lang === 'ky' ? 'Акысыз көрүү' : (lang === 'ru' ? 'Смотреть бесплатно' : 'Free to watch') %></p>
+        <h2 class="watch-panel-title"><%= lang === 'ky' ? 'Азыр көрүңүз' : (lang === 'ru' ? 'Смотрите сейчас' : 'Watch now') %></h2>
+        <p class="watch-panel-sub"><%= lang === 'ky' ? 'Бул фильмди акысыз көрө аласыз. Көрүү тарыхыңыз профилиңизде сакталат.' : (lang === 'ru' ? 'Этот фильм можно смотреть бесплатно. История просмотра сохранится в вашем профиле.' : 'This movie is available to watch for free. Your watch history is saved to your profile.') %></p>
+        <div style="border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background:#000;">
+          <iframe class="watch-frame" src="<%= movie.video_url %>" title="<%= movie.title %>" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="watch-actions">
+          <a class="btn btn-outline btn-small" href="<%= movie.video_url %>" target="_blank" rel="noopener noreferrer"><%= lang === 'ky' ? 'Толук экранда ачуу' : (lang === 'ru' ? 'Открыть на весь экран' : 'Open full screen') %></a>
+          <span style="font-size: 12px; color: #8F9296; align-self:center;"><%= lang === 'ky' ? 'Булак: Archive.org (коомдук домен)' : (lang === 'ru' ? 'Источник: Archive.org (общественное достояние)' : 'Source: Internet Archive (public domain)') %></span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <% } %>
 
   <section class="showtimes-section">
     <div class="container">
@@ -144,5 +176,50 @@
 
   <%- include('partials/footer') %>
   <script src="/public/js/main.js"></script>
+  <script>
+    (function () {
+      const watchlistBtn = document.getElementById('watchlistBtn');
+      const watchNowBtn = document.getElementById('watchNowBtn');
+      const movieId = watchlistBtn ? Number(watchlistBtn.dataset.movieId) : null;
+
+      async function postJson(url, body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (res.status === 401) { window.location.href = '/welcome'; return null; }
+        return res.json().catch(() => null);
+      }
+
+      if (watchlistBtn && movieId) {
+        watchlistBtn.addEventListener('click', async () => {
+          watchlistBtn.disabled = true;
+          const data = await postJson('/api/watchlist/toggle', { movieId });
+          watchlistBtn.disabled = false;
+          if (!data) return;
+          const saved = !!data.saved;
+          watchlistBtn.dataset.saved = saved ? '1' : '0';
+          const label = document.getElementById('watchlistBtnText');
+          if (label) {
+            const lang = document.documentElement.lang || 'ky';
+            label.textContent = saved
+              ? (lang === 'ky' ? '✓ Сакталган' : (lang === 'ru' ? '✓ Сохранено' : '✓ Saved to watchlist'))
+              : (lang === 'ky' ? '+ Көрүү тизмесине' : (lang === 'ru' ? '+ В список просмотра' : '+ Add to watchlist'));
+          }
+        });
+      }
+
+      if (watchNowBtn && movieId) {
+        watchNowBtn.addEventListener('click', () => {
+          postJson('/api/watch-history', { movieId });
+        });
+        // Also record when watch section is visible on load via hash.
+        if (location.hash === '#watch-now') {
+          postJson('/api/watch-history', { movieId });
+        }
+      }
+    })();
+  </script>
 </body>
 </html>

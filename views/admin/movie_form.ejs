@@ -80,6 +80,12 @@
           <input class="input" id="trailer_url" name="trailer_url" value="<%= movie.trailer_url || '' %>" placeholder="https://www.youtube.com/watch?v=...">
         </div>
 
+        <div class="field">
+          <label class="input-label" for="video_url">Free watch URL (embed, e.g. Internet Archive)</label>
+          <input class="input" id="video_url" name="video_url" value="<%= movie.video_url || '' %>" placeholder="https://archive.org/embed/...">
+          <p class="input-hint">Use a legal/public-domain embed URL. If set and “Free to watch” is enabled, users can watch inside the site.</p>
+        </div>
+
         <div class="field-row">
           <div class="field">
             <label class="input-label" for="year">Year *</label>
@@ -106,6 +112,10 @@
           <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
             <input type="checkbox" name="is_kyrgyz" value="1" <%= movie.is_kyrgyz ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">
             Kyrgyz film
+          </label>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
+            <input type="checkbox" name="is_free_watch" value="1" <%= movie.is_free_watch ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">
+            Free to watch (has video URL)
           </label>
           <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#D8D4CC; cursor:pointer;">
             <input type="checkbox" name="is_featured" value="1" <%= movie.is_featured ? 'checked' : '' %> style="width:18px; height:18px; accent-color: #D9A85B;">

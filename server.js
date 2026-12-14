@@ -321,11 +321,18 @@ app.get('/', (req, res) => {
 app.get('/movies', (req, res) => {
   const filter = (req.query.filter || 'all').toLowerCase();
   const q = (req.query.q || '').trim();
+  const genre = (req.query.genre || '').trim();
   let sql = 'SELECT * FROM movies WHERE is_now_showing = 1';
   const params = [];
 
   if (filter === 'kyrgyz') { sql += ' AND is_kyrgyz = 1'; }
   else if (filter === 'international') { sql += ' AND is_kyrgyz = 0'; }
+  else if (filter === 'free') { sql += ' AND (is_free_watch = 1 OR price_kgs = 0)'; }
+
+  if (genre) {
+    sql += ' AND LOWER(genre) LIKE ?';
+    params.push(`%${genre.toLowerCase()}%`);
+  }
 
   if (q) {
     sql += ' AND (LOWER(title) LIKE ? OR LOWER(original_title) LIKE ? OR LOWER(genre) LIKE ? OR LOWER(director) LIKE ?)';
@@ -333,9 +340,16 @@ app.get('/movies', (req, res) => {
     params.push(like, like, like, like);
   }
 
-  sql += ' ORDER BY is_kyrgyz DESC, is_featured DESC, rating DESC';
+  sql += ' ORDER BY is_free_watch DESC, is_kyrgyz DESC, is_featured DESC, rating DESC';
   const movies = db.prepare(sql).all(...params);
-  res.render('movies', { movies, filter, q });
+
+  // Build genre list from all now-showing movies
+  const genreRows = db.prepare('SELECT genre FROM movies WHERE is_now_showing = 1').all();
+  const genreSet = new Set();
+  genreRows.forEach(r => String(r.genre || '').split(',').map(g => g.trim()).filter(Boolean).forEach(g => genreSet.add(g)));
+  const genres = Array.from(genreSet).sort((a,b) => a.localeCompare(b));
+
+  res.render('movies', { movies, filter, q, genre, genres });
 });
 
 app.get('/movies/:id', (req, res) => {
@@ -359,7 +373,12 @@ app.get('/movies/:id', (req, res) => {
     byDate[st.show_date].push(st);
   }
 
-  res.render('movie', { movie, byDate, showtimes });
+  let inWatchlist = false;
+  if (req.session && req.session.user) {
+    inWatchlist = !!db.prepare('SELECT 1 FROM watchlist WHERE user_id = ? AND movie_id = ?').get(req.session.user.id, movie.id);
+  }
+
+  res.render('movie', { movie, byDate, showtimes, inWatchlist });
 });
 
 function safeJson(str, fallback) {
@@ -652,7 +671,70 @@ app.get('/profile', requireAuth, (req, res) => {
       COALESCE(SUM(CASE WHEN status = 'confirmed' THEN total_price_kgs ELSE 0 END), 0) AS total_spent
     FROM bookings WHERE user_id = ?
   `).get(req.session.user.id);
-  res.render('profile', { user, stats });
+
+  const rented = db.prepare(`
+    SELECT b.id AS booking_id, b.status, b.seat_count, b.total_price_kgs, b.created_at,
+           s.show_date, s.show_time, s.hall,
+           m.id AS movie_id, m.title, m.poster_url, m.year, m.genre, m.is_free_watch
+    FROM bookings b
+    JOIN showtimes s ON s.id = b.showtime_id
+    JOIN movies m ON m.id = s.movie_id
+    WHERE b.user_id = ?
+    ORDER BY b.created_at DESC
+    LIMIT 20
+  `).all(req.session.user.id);
+
+  const watchlist = db.prepare(`
+    SELECT w.created_at, m.id AS movie_id, m.title, m.poster_url, m.year, m.genre, m.is_free_watch, m.price_kgs
+    FROM watchlist w
+    JOIN movies m ON m.id = w.movie_id
+    WHERE w.user_id = ?
+    ORDER BY w.created_at DESC
+    LIMIT 30
+  `).all(req.session.user.id);
+
+  const history = db.prepare(`
+    SELECT h.watched_at, m.id AS movie_id, m.title, m.poster_url, m.year, m.genre, m.is_free_watch
+    FROM watch_history h
+    JOIN movies m ON m.id = h.movie_id
+    WHERE h.user_id = ?
+    ORDER BY h.watched_at DESC
+    LIMIT 30
+  `).all(req.session.user.id);
+
+  res.render('profile', { user, stats, rented, watchlist, history });
+});
+
+// Watchlist
+app.post('/api/watchlist/toggle', requireAuth, (req, res) => {
+  const movieId = Number(req.body.movieId);
+  if (!movieId) return res.status(400).json({ error: 'Missing movieId' });
+  const movie = db.prepare('SELECT id FROM movies WHERE id = ?').get(movieId);
+  if (!movie) return res.status(404).json({ error: 'Movie not found' });
+
+  const existing = db.prepare('SELECT id FROM watchlist WHERE user_id = ? AND movie_id = ?').get(req.session.user.id, movieId);
+  if (existing) {
+    db.prepare('DELETE FROM watchlist WHERE user_id = ? AND movie_id = ?').run(req.session.user.id, movieId);
+    return res.json({ ok: true, saved: false });
+  }
+  db.prepare('INSERT OR IGNORE INTO watchlist (user_id, movie_id) VALUES (?, ?)').run(req.session.user.id, movieId);
+  return res.json({ ok: true, saved: true });
+});
+
+// Watch history (mark as watched / opened)
+app.post('/api/watch-history', requireAuth, (req, res) => {
+  const movieId = Number(req.body.movieId);
+  if (!movieId) return res.status(400).json({ error: 'Missing movieId' });
+  const movie = db.prepare('SELECT id FROM movies WHERE id = ?').get(movieId);
+  if (!movie) return res.status(404).json({ error: 'Movie not found' });
+
+  const existing = db.prepare('SELECT id FROM watch_history WHERE user_id = ? AND movie_id = ?').get(req.session.user.id, movieId);
+  if (existing) {
+    db.prepare("UPDATE watch_history SET watched_at = datetime('now') WHERE id = ?").run(existing.id);
+  } else {
+    db.prepare('INSERT INTO watch_history (user_id, movie_id) VALUES (?, ?)').run(req.session.user.id, movieId);
+  }
+  return res.json({ ok: true });
 });
 
 // Health check
@@ -703,6 +785,8 @@ function parseMovieForm(body) {
     language: (body.language || '').trim(),
     country: (body.country || '').trim(),
     trailer_url: (body.trailer_url || '').trim() || null,
+    video_url: (body.video_url || '').trim() || null,
+    is_free_watch: body.is_free_watch ? 1 : 0,
     is_kyrgyz: body.is_kyrgyz ? 1 : 0,
     is_featured: body.is_featured ? 1 : 0,
     is_now_showing: body.is_now_showing ? 1 : 0,
@@ -752,10 +836,10 @@ app.post('/admin/movies', requireAdmin, (req, res) => {
   const info = db.prepare(`
     INSERT INTO movies
       (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
-       rating, director, cast, language, country, trailer_url, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+       rating, director, cast, language, country, trailer_url, video_url, is_free_watch, is_kyrgyz, is_featured, is_now_showing, price_kgs)
     VALUES
       (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
-       @rating, @director, @cast, @language, @country, @trailer_url, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+       @rating, @director, @cast, @language, @country, @trailer_url, @video_url, @is_free_watch, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
   `).run(movie);
   return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film created successfully.'));
 });
@@ -791,7 +875,7 @@ app.post('/admin/movies/:id', requireAdmin, (req, res) => {
       title=@title, original_title=@original_title, description=@description, poster_url=@poster_url,
       backdrop_url=@backdrop_url, genre=@genre, duration_minutes=@duration_minutes, year=@year,
       rating=@rating, director=@director, cast=@cast, language=@language, country=@country,
-      trailer_url=@trailer_url, is_kyrgyz=@is_kyrgyz, is_featured=@is_featured, is_now_showing=@is_now_showing, price_kgs=@price_kgs
+      trailer_url=@trailer_url, video_url=@video_url, is_free_watch=@is_free_watch, is_kyrgyz=@is_kyrgyz, is_featured=@is_featured, is_now_showing=@is_now_showing, price_kgs=@price_kgs
     WHERE id=@id
   `).run({ ...movie, id: existing.id });
   return res.redirect('/admin/movies?notice=' + encodeURIComponent('Film updated.'));

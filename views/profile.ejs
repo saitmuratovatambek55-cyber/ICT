@@ -6,7 +6,7 @@
     <div class="page-hero-inner">
       <p class="eyebrow"><%= t('account') %></p>
       <h1 class="page-title"><%= lang === 'ky' ? 'Салам, <span class="italic">' : (lang === 'ru' ? 'Привет, <span class="italic">' : 'Hello, <span class="italic">') %><%= user.name.split(' ')[0] %>.</span></h1>
-      <p class="page-lead"><%= t('profile_lead') %></p>
+      <p class="page-lead"><%= lang === 'ky' ? 'Сиздин жеке китепканаңыз: билеттер, сакталган фильмдер жана көрүү тарыхы.' : (lang === 'ru' ? 'Ваша личная библиотека: билеты, сохранённые фильмы и история просмотров.' : 'Your personal library: rented movies, saved watchlist, and watch history.') %></p>
     </div>
   </section>
 
@@ -50,13 +50,105 @@
           </div>
 
           <div class="info-card">
-            <h3 class="info-card-title"><%= lang === 'ky' ? 'Кийинки кино кечиңиз' : (lang === 'ru' ? 'Ваш следующий кино-вечер' : 'Your next cinema night') %></h3>
-            <p class="info-card-text"><%= lang === 'ky' ? 'Дагы бир окуяга даярсызбы? Asman Cinemaдагы афишаны көрүп, ордуңузду бир нече баскычта брондоңуз.' : (lang === 'ru' ? 'Готовы к новой истории? Посмотрите афишу Asman Cinema и забронируйте места в пару кликов.' : "Ready for another story? Browse what's on at Asman Cinema and book your seats in a few taps.") %></p>
+            <h3 class="info-card-title"><%= lang === 'ky' ? 'Жеке китепкана' : (lang === 'ru' ? 'Личная библиотека' : 'Personal Library') %></h3>
+            <p class="info-card-text"><%= lang === 'ky' ? 'Ижарага алынган/сатылып алынган билеттерди, сакталган тизмени жана көрүү тарыхын ушул жерден табасыз.' : (lang === 'ru' ? 'Здесь вы найдёте купленные билеты, сохранённый список и историю просмотров.' : 'Find your rented/purchased tickets, saved watchlist, and watch history here.') %></p>
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
               <a class="btn btn-primary btn-small" href="/movies"><%= t('browse_films') %></a>
-              <a class="btn btn-outline btn-small" href="/tickets"><%= t('my_tickets') %></a>
+              <a class="btn btn-outline btn-small" href="/movies?filter=free"><%= lang === 'ky' ? 'Акысыз көрүү' : (lang === 'ru' ? 'Смотреть бесплатно' : 'Watch free') %></a>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Personal Library -->
+      <div class="section-heading" style="margin-top: 44px; margin-bottom: 0;">
+        <div class="section-heading-left">
+          <p class="eyebrow"><%= lang === 'ky' ? 'Жеке китепкана' : (lang === 'ru' ? 'Личная библиотека' : 'Personal Library') %></p>
+          <h2 class="section-title" style="font-size: 38px;"><%= lang === 'ky' ? 'Сиздин коллекцияңыз' : (lang === 'ru' ? 'Ваша коллекция' : 'Your collection') %></h2>
+        </div>
+      </div>
+
+      <div class="library-grid">
+        <!-- Rented / purchased (tickets) -->
+        <div class="library-card">
+          <div class="library-card-title">
+            <span><%= lang === 'ky' ? 'Ижара/Сатып алынган' : (lang === 'ru' ? 'Арендовано / Куплено' : 'Rented / Purchased') %></span>
+            <span style="color: var(--gold-soft);"><%= rented.length %></span>
+          </div>
+          <% if (rented.length === 0) { %>
+            <p class="library-empty"><%= lang === 'ky' ? 'Азырынча билет жок. Фильм тандап, орун брондоңуз.' : (lang === 'ru' ? 'Пока нет билетов. Выберите фильм и забронируйте место.' : 'No rented movies yet. Book a ticket to see it here.') %></p>
+          <% } else { %>
+            <ul class="library-list">
+              <% rented.slice(0, 6).forEach(r => { %>
+                <li class="library-item">
+                  <a href="/tickets/<%= r.booking_id %>"><img src="<%= r.poster_url %>" alt="<%= r.title %> poster" loading="lazy"></a>
+                  <div>
+                    <p class="library-item-title"><a href="/tickets/<%= r.booking_id %>"><%= r.title %></a></p>
+                    <p class="library-item-meta">
+                      <%= r.show_date %> · <%= r.show_time %> · <%= r.hall %><br>
+                      <span style="color:<%= r.status === 'confirmed' ? '#9FD3BA' : '#D9C28A' %>;"><%= r.status === 'confirmed' ? t('confirmed') : t('pending') %></span>
+                      · <%= r.seat_count %> <%= lang === 'ky' ? 'орун' : (lang === 'ru' ? 'мест' : (r.seat_count === 1 ? 'seat' : 'seats')) %>
+                    </p>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+            <% if (rented.length > 6) { %>
+              <div style="margin-top: 16px;"><a class="card-link" href="/tickets"><%= t('my_tickets') %> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+            <% } %>
+          <% } %>
+        </div>
+
+        <!-- Watchlist -->
+        <div class="library-card">
+          <div class="library-card-title">
+            <span><%= lang === 'ky' ? 'Сакталган тизме' : (lang === 'ru' ? 'Список просмотра' : 'Saved watchlist') %></span>
+            <span style="color: var(--gold-soft);"><%= watchlist.length %></span>
+          </div>
+          <% if (watchlist.length === 0) { %>
+            <p class="library-empty"><%= lang === 'ky' ? 'Сакталган фильм жок. Фильм барагынан "+ Көрүү тизмесине" басыңыз.' : (lang === 'ru' ? 'Пока пусто. Нажмите «+ В список просмотра» на странице фильма.' : 'No saved movies yet. Use “+ Add to watchlist” on a movie page.') %></p>
+          <% } else { %>
+            <ul class="library-list">
+              <% watchlist.slice(0, 6).forEach(item => { %>
+                <li class="library-item">
+                  <a href="/movies/<%= item.movie_id %>"><img src="<%= item.poster_url %>" alt="<%= item.title %> poster" loading="lazy"></a>
+                  <div>
+                    <p class="library-item-title"><a href="/movies/<%= item.movie_id %>"><%= item.title %></a></p>
+                    <p class="library-item-meta">
+                      <%= item.year %> · <%= item.genre %>
+                      <% if (item.is_free_watch) { %><br><span class="badge-free" style="margin-top:6px;"><%= t('free') %></span><% } %>
+                    </p>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+
+        <!-- Watch history -->
+        <div class="library-card">
+          <div class="library-card-title">
+            <span><%= lang === 'ky' ? 'Көрүү тарыхы' : (lang === 'ru' ? 'История просмотров' : 'Watch history') %></span>
+            <span style="color: var(--gold-soft);"><%= history.length %></span>
+          </div>
+          <% if (history.length === 0) { %>
+            <p class="library-empty"><%= lang === 'ky' ? 'Көрүлгөн фильмдер азырынча жок. Акысыз фильмди ачып көрүңүз.' : (lang === 'ru' ? 'История пока пуста. Откройте бесплатный фильм и посмотрите его.' : 'No watch history yet. Open a free movie and press Watch now.') %></p>
+          <% } else { %>
+            <ul class="library-list">
+              <% history.slice(0, 6).forEach(item => { %>
+                <li class="library-item">
+                  <a href="/movies/<%= item.movie_id %>"><img src="<%= item.poster_url %>" alt="<%= item.title %> poster" loading="lazy"></a>
+                  <div>
+                    <p class="library-item-title"><a href="/movies/<%= item.movie_id %>"><%= item.title %></a></p>
+                    <p class="library-item-meta">
+                      <%= item.year %> · <%= item.genre %><br>
+                      <span style="color:#8F9296;"><%= new Date(item.watched_at + 'Z').toLocaleString(lang === 'ky' ? 'ky-KG' : (lang === 'ru' ? 'ru-RU' : 'en-GB'), { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) %></span>
+                    </p>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
         </div>
       </div>
     </div>

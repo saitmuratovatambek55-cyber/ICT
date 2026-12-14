@@ -306,6 +306,72 @@ const CINEMA_MOVIES = [
     is_featured: 0,
     is_now_showing: 1,
     price_kgs: 0,
+  },
+  {
+    title: 'Night of the Living Dead',
+    original_title: 'Night of the Living Dead',
+    description: 'A group of strangers barricade themselves in a rural farmhouse when the dead begin to rise and feed on the living. George A. Romero\'s groundbreaking independent horror classic that defined the zombie genre. Free to watch (public domain).',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/500px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg',
+    backdrop_url: null,
+    genre: 'Horror, Thriller',
+    duration_minutes: 96,
+    year: 1968,
+    rating: 7.8,
+    director: 'George A. Romero',
+    cast: 'Duane Jones, Judith O\'Dea, Karl Hardman, Marilyn Eastman',
+    language: 'English',
+    country: 'USA',
+    trailer_url: null,
+    video_url: 'https://archive.org/embed/night_of_the_living_dead',
+    is_free_watch: 1,
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 0,
+  },
+  {
+    title: 'His Girl Friday',
+    original_title: 'His Girl Friday',
+    description: 'A fast-talking newspaper editor tries to keep his ace reporter ex-wife from remarrying while covering a breaking execution story. Howard Hawks\' razor-sharp screwball comedy is one of the fastest, funniest films ever made. Free to watch (public domain).',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/His_Girl_Friday_poster.jpg/500px-His_Girl_Friday_poster.jpg',
+    backdrop_url: null,
+    genre: 'Comedy, Romance, Drama',
+    duration_minutes: 92,
+    year: 1940,
+    rating: 7.8,
+    director: 'Howard Hawks',
+    cast: 'Cary Grant, Rosalind Russell, Ralph Bellamy',
+    language: 'English',
+    country: 'USA',
+    trailer_url: null,
+    video_url: 'https://archive.org/embed/his_girl_friday',
+    is_free_watch: 1,
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 0,
+  },
+  {
+    title: 'The General',
+    original_title: 'The General',
+    description: 'During the American Civil War, a railroad engineer pursues his stolen locomotive through enemy lines in one of the greatest action comedies ever filmed. Buster Keaton\'s silent masterpiece is packed with real stunts and timeless visual humor. Free to watch (public domain).',
+    poster_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/The_General_%281926%29_poster.jpg/500px-The_General_%281926%29_poster.jpg',
+    backdrop_url: null,
+    genre: 'Comedy, Action, Silent',
+    duration_minutes: 79,
+    year: 1926,
+    rating: 8.1,
+    director: 'Buster Keaton, Clyde Bruckman',
+    cast: 'Buster Keaton, Marion Mack, Glen Cavender',
+    language: 'Silent',
+    country: 'USA',
+    trailer_url: null,
+    video_url: 'https://archive.org/embed/TheGeneral1926',
+    is_free_watch: 1,
+    is_kyrgyz: 0,
+    is_featured: 0,
+    is_now_showing: 1,
+    price_kgs: 0,
   }
 ];
 
@@ -316,14 +382,14 @@ function seedMovies() {
   const insert = db.prepare(`
     INSERT INTO movies
       (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
-       rating, director, cast, language, country, trailer_url, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+       rating, director, cast, language, country, trailer_url, video_url, is_free_watch, is_kyrgyz, is_featured, is_now_showing, price_kgs)
     VALUES
       (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
-       @rating, @director, @cast, @language, @country, @trailer_url, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+       @rating, @director, @cast, @language, @country, @trailer_url, @video_url, @is_free_watch, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
   `);
 
   const tx = db.transaction((rows) => {
-    for (const r of rows) insert.run({ trailer_url: null, ...r });
+    for (const r of rows) insert.run({ trailer_url: null, video_url: null, is_free_watch: 0, ...r });
   });
   tx(CINEMA_MOVIES);
   return { seeded: true, count: CINEMA_MOVIES.length };
