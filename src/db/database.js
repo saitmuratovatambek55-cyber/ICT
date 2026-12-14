@@ -43,11 +43,13 @@ function initSchema() {
       phone TEXT,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user',
+      supabase_id TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS movies (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tmdb_id INTEGER,
       title TEXT NOT NULL,
       original_title TEXT,
       description TEXT NOT NULL,
@@ -62,6 +64,7 @@ function initSchema() {
       language TEXT,
       country TEXT,
       trailer_url TEXT,
+      trailer_key TEXT,
       video_url TEXT,
       is_free_watch INTEGER NOT NULL DEFAULT 0,
       is_kyrgyz INTEGER NOT NULL DEFAULT 0,
@@ -185,7 +188,10 @@ function ensureColumn(table, column, definition) {
   }
 }
 ensureColumn('users', 'role', "TEXT NOT NULL DEFAULT 'user'");
+ensureColumn('users', 'supabase_id', 'TEXT');
+ensureColumn('movies', 'tmdb_id', 'INTEGER');
 ensureColumn('movies', 'trailer_url', 'TEXT');
+ensureColumn('movies', 'trailer_key', 'TEXT');
 ensureColumn('movies', 'video_url', 'TEXT');
 ensureColumn('movies', 'is_free_watch', 'INTEGER NOT NULL DEFAULT 0');
 

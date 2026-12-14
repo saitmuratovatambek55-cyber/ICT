@@ -322,7 +322,7 @@ const CINEMA_MOVIES = [
     language: 'English',
     country: 'USA',
     trailer_url: null,
-    video_url: 'https://archive.org/embed/night_of_the_living_dead',
+    video_url: 'https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4',
     is_free_watch: 1,
     is_kyrgyz: 0,
     is_featured: 0,
@@ -344,7 +344,7 @@ const CINEMA_MOVIES = [
     language: 'English',
     country: 'USA',
     trailer_url: null,
-    video_url: 'https://archive.org/embed/his_girl_friday',
+    video_url: 'https://archive.org/download/his_girl_friday/his_girl_friday_512kb.mp4',
     is_free_watch: 1,
     is_kyrgyz: 0,
     is_featured: 0,
@@ -366,7 +366,7 @@ const CINEMA_MOVIES = [
     language: 'Silent',
     country: 'USA',
     trailer_url: null,
-    video_url: 'https://archive.org/embed/TheGeneral1926',
+    video_url: 'https://archive.org/download/TheGeneral1926/TheGeneral_512kb.mp4',
     is_free_watch: 1,
     is_kyrgyz: 0,
     is_featured: 0,
@@ -382,14 +382,14 @@ function seedMovies() {
   const insert = db.prepare(`
     INSERT INTO movies
       (title, original_title, description, poster_url, backdrop_url, genre, duration_minutes, year,
-       rating, director, cast, language, country, trailer_url, video_url, is_free_watch, is_kyrgyz, is_featured, is_now_showing, price_kgs)
+       rating, director, cast, language, country, trailer_url, trailer_key, video_url, is_free_watch, is_kyrgyz, is_featured, is_now_showing, price_kgs)
     VALUES
       (@title, @original_title, @description, @poster_url, @backdrop_url, @genre, @duration_minutes, @year,
-       @rating, @director, @cast, @language, @country, @trailer_url, @video_url, @is_free_watch, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
+       @rating, @director, @cast, @language, @country, @trailer_url, @trailer_key, @video_url, @is_free_watch, @is_kyrgyz, @is_featured, @is_now_showing, @price_kgs)
   `);
 
   const tx = db.transaction((rows) => {
-    for (const r of rows) insert.run({ trailer_url: null, video_url: null, is_free_watch: 0, ...r });
+    for (const r of rows) insert.run({ tmdb_id: null, trailer_url: null, trailer_key: null, video_url: null, is_free_watch: 0, ...r });
   });
   tx(CINEMA_MOVIES);
   return { seeded: true, count: CINEMA_MOVIES.length };

@@ -3,59 +3,69 @@
 Full-stack cinema web app for Bishkek, Kyrgyzstan (Node.js + Express + SQLite).
 
 ## Features
-- **3 languages:** Kyrgyz (default), Russian, English (switcher in the header)
-- **Light / Dark mode** (toggle in the header)
-- **Account system:** register, sign in, sign out (bcrypt passwords, DB-backed sessions)
-- **Auth gate:** visitors must sign in before using the site
-- **Now showing:** real Kyrgyz and international films, with some free screenings
-- **Movie details & showtimes:** 7-day schedule, halls, prices
-- **Seat selection:** visual seat map (available / selected / taken)
-- **Booking + payment:** demo card checkout; free screenings book without a card
-- **My tickets / profile:** booking history and confirmed tickets (saved in DB)
-- **IMDB Top 250:** searchable/sortable list sourced from IMDB-derived data
-- **Owner-only admin panel:** add/edit/delete films and schedule/delete showtimes
+- **3 languages:** Kyrgyz (default), Russian, English
+- **Light / Dark mode**
+- **Auth:** Sign up / Sign in (local SQLite fallback) + **Supabase Auth** when configured (cross-device accounts)
+- **Registration form:** Full Name, Email, Password (show/hide), Terms & Privacy note
+- **Now showing / catalog:** Kyrgyz + international films, genre filters, free screenings
+- **Movie details:** posters, synopsis, ratings, showtimes, embedded YouTube trailer player (TMDB trailer key support)
+- **Free movie playback:** HTML5 `<video>` player for direct `.mp4/.m3u8` URLs (play/pause/fullscreen + error fallback)
+- **Booking:** seat selection, demo card checkout, free bookings without card
+- **Personal Library:** rented/purchased tickets, watchlist, watch history
+- **IMDB Top 250** (local dataset)
+- **Owner-only admin panel:** films + showtimes CRUD
 
 ## Run locally
 ```bash
 npm install
-cp .env.example .env   # edit values
+cp .env.example .env
+# edit .env (see below)
 npm start
 ```
 Open http://localhost:3000
 
-## Owner-only admin (important)
-The admin panel (`/admin`) is **only for the owner**. No public demo admin account is created.
+## Where to paste API keys (.env)
+Copy `.env.example` to `.env` and fill these:
 
-To enable admin access, set these environment variables:
+```env
+# Supabase (real cross-device auth)
+SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
+SUPABASE_ANON_KEY=your-supabase-anon-key-here
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key-here   # optional but recommended (server-side)
+
+# TMDB (real movie posters/trailers/metadata)
+TMDB_API_KEY=your-tmdb-api-key-here
+TMDB_LANGUAGE=en-US
+```
+
+### Supabase setup (for cross-device login)
+1. Create a project at https://supabase.com
+2. In **Project Settings -> API** copy:
+   - Project URL -> `SUPABASE_URL`
+   - `anon` public key -> `SUPABASE_ANON_KEY`
+   - `service_role` key -> `SUPABASE_SERVICE_ROLE_KEY` (server only)
+3. In **SQL Editor** run `supabase-setup.sql` (included in this repo) to create the `profiles` table.
+4. In **Authentication -> Providers -> Email** you can disable email confirmation for instant sign-in after sign-up (or keep it enabled; the app will show a "confirm your email" message).
+
+When Supabase keys are set, sign-up/sign-in uses Supabase Auth and profile data is saved to Supabase `profiles` (and mirrored locally for bookings/watchlist).
+
+### TMDB setup
+1. Create an account at https://www.themoviedb.org
+2. Create an API key (Settings -> API)
+3. Paste into `TMDB_API_KEY`
+
+When TMDB is configured, the app can enrich movie trailers/metadata using TMDB.
+
+## Owner-only admin
+Set these env vars (Render Environment / `.env`):
 - `OWNER_EMAIL` — your email (only this account can open `/admin`)
-- `ADMIN_PASSWORD` — your password (used to create/reset the owner account on startup)
-- `ADMIN_NAME` — optional display name
+- `ADMIN_PASSWORD` — password (local fallback / owner seeding)
+- `ADMIN_NAME` — optional
 
-Then register/sign in with that same email. On Render, set these in **Environment**.
-
-## Cross-device login & saved progress
-Accounts, sessions, tickets, and bookings are stored in the SQLite database and login works by **email + password** on any device.
-
-**Important for Render free tier:** Render's free web service uses an ephemeral filesystem, so the local SQLite file is reset on redeploy/restart/spin-down. That means accounts/tickets can be "forgotten" after a restart. To keep data permanently:
-1. Add a **Render Persistent Disk** to your service (e.g. mount path `/var/data`).
-2. Set env var `DATABASE_PATH=/var/data/cinema.db`.
-3. Redeploy.
-
-With a persistent disk, the same email+password and all progress (tickets/bookings) work across devices.
-
-## Environment variables
-See `.env.example`.
-
-- `PORT` — server port (default 3000)
-- `SESSION_SECRET` — long random secret
-- `OWNER_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` — owner admin access
-- `DATABASE_PATH` — optional SQLite path (use persistent disk in production)
+## Cross-device persistence notes
+- **Supabase Auth** persists accounts across devices.
+- Cinema data (tickets/watchlist/history/sessions) is stored in local SQLite. On Render Free the filesystem is ephemeral, so set a persistent disk and:
+  - `DATABASE_PATH=/var/data/cinema.db`
 
 ## Demo payment
-Checkout is a demo flow (no real money). Any Luhn-valid 16-digit card works; numbers ending `0000` are declined. Free screenings do not require a card.
-
-## Tech
-- Node.js (>=22), Express, EJS
-- SQLite via `node:sqlite` (WAL mode)
-- `bcryptjs` for password hashing
-- `express-session` + custom SQLite session store
+Demo checkout only (no real money). Luhn-valid card works; card ending `0000` is declined. Free screenings/movies do not require a card.

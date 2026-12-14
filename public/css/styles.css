@@ -2576,3 +2576,29 @@ html[data-theme="light"] .signup-note {
 }
 html[data-theme="light"] .password-toggle { color: #6B6760; }
 html[data-theme="light"] .password-toggle:hover { color: #1C1A17; background: rgba(0,0,0,0.04); }
+.terms-note {
+  margin: 2px 0 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #8F9296;
+}
+.terms-note strong {
+  color: #C9C9C7;
+  font-weight: 500;
+}
+html[data-theme="light"] .terms-note { color: #6B6760; }
+html[data-theme="light"] .terms-note strong { color: #3D3A35; }
+
+/* ---------- Video player ---------- */
+.player-shell {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000;
+}
+.watch-video {
+  width: 100%;
+  max-height: 72vh;
+  display: block;
+  background: #000;
+}

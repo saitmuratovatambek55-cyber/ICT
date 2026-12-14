@@ -63,7 +63,11 @@
         <p class="movie-detail-desc"><%= movie.description %></p>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 24px; align-items:center;">
-          <% if (movie.trailer_url) { %>
+          <% if (trailerEmbed) { %>
+            <a class="btn btn-outline btn-small" href="#trailer" id="trailerBtn">
+              ▶ <%= lang === 'ky' ? 'Трейлер көрүү' : (lang === 'ru' ? 'Смотреть трейлер' : 'Watch trailer') %>
+            </a>
+          <% } else if (movie.trailer_url) { %>
             <a class="btn btn-outline btn-small" href="<%= movie.trailer_url %>" target="_blank" rel="noopener noreferrer">
               ▶ <%= lang === 'ky' ? 'Трейлер көрүү' : (lang === 'ru' ? 'Смотреть трейлер' : 'Watch trailer') %>
             </a>
@@ -97,20 +101,58 @@
     </div>
   </section>
 
+  <% if (trailerEmbed) { %>
+  <section class="section" id="trailer" style="padding-top: 40px; padding-bottom: 10px;">
+    <div class="container">
+      <div class="watch-panel">
+        <p class="eyebrow" style="margin-bottom: 10px;"><%= lang === 'ky' ? 'Трейлер' : (lang === 'ru' ? 'Трейлер' : 'Trailer') %></p>
+        <h2 class="watch-panel-title"><%= lang === 'ky' ? 'Трейлер көрүңүз' : (lang === 'ru' ? 'Смотреть трейлер' : 'Watch trailer') %></h2>
+        <p class="watch-panel-sub"><%= lang === 'ky' ? 'Расмий трейлер (YouTube).' : (lang === 'ru' ? 'Официальный трейлер (YouTube).' : 'Official trailer (YouTube).') %></p>
+        <div class="player-shell">
+          <iframe
+            class="watch-frame"
+            src="<%= trailerEmbed %>"
+            title="<%= movie.title %> trailer"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
   <% if (movie.is_free_watch && movie.video_url) { %>
-  <section class="section" id="watch-now" style="padding-top: 40px; padding-bottom: 10px;">
+  <section class="section" id="watch-now" style="padding-top: 20px; padding-bottom: 10px;">
     <div class="container">
       <div class="watch-panel">
         <p class="eyebrow" style="margin-bottom: 10px;"><%= lang === 'ky' ? 'Акысыз көрүү' : (lang === 'ru' ? 'Смотреть бесплатно' : 'Free to watch') %></p>
         <h2 class="watch-panel-title"><%= lang === 'ky' ? 'Азыр көрүңүз' : (lang === 'ru' ? 'Смотрите сейчас' : 'Watch now') %></h2>
         <p class="watch-panel-sub"><%= lang === 'ky' ? 'Бул фильмди акысыз көрө аласыз. Көрүү тарыхыңыз профилиңизде сакталат.' : (lang === 'ru' ? 'Этот фильм можно смотреть бесплатно. История просмотра сохранится в вашем профиле.' : 'This movie is available to watch for free. Your watch history is saved to your profile.') %></p>
-        <div style="border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background:#000;">
-          <iframe class="watch-frame" src="<%= movie.video_url %>" title="<%= movie.title %>" allowfullscreen loading="lazy"></iframe>
-        </div>
-        <div class="watch-actions">
-          <a class="btn btn-outline btn-small" href="<%= movie.video_url %>" target="_blank" rel="noopener noreferrer"><%= lang === 'ky' ? 'Толук экранда ачуу' : (lang === 'ru' ? 'Открыть на весь экран' : 'Open full screen') %></a>
-          <span style="font-size: 12px; color: #8F9296; align-self:center;"><%= lang === 'ky' ? 'Булак: Archive.org (коомдук домен)' : (lang === 'ru' ? 'Источник: Archive.org (общественное достояние)' : 'Source: Internet Archive (public domain)') %></span>
-        </div>
+
+        <% if (watchIsDirectVideo) { %>
+          <div class="player-shell">
+            <video id="moviePlayer" class="watch-video" controls playsinline preload="metadata" poster="<%= movie.poster_url %>">
+              <source src="<%= movie.video_url %>" type="<%= movie.video_url.includes('.m3u8') ? 'application/x-mpegURL' : 'video/mp4' %>">
+              <%= lang === 'ky' ? 'Сиздин браузер видео ойнотууну колдобойт.' : (lang === 'ru' ? 'Ваш браузер не поддерживает видео.' : 'Your browser does not support the video tag.') %>
+            </video>
+          </div>
+          <div id="videoError" class="inline-error" style="display:none; margin-top: 14px;">
+            <%= lang === 'ky' ? 'Видео ачылбай калды. Төмөнкү булактан ачыкка аракет кылыңыз.' : (lang === 'ru' ? 'Видео не удалось загрузить. Попробуйте открыть источник ниже.' : 'Video could not be loaded. Try opening the source below.') %>
+          </div>
+          <div class="watch-actions">
+            <button type="button" class="btn btn-outline btn-small" id="fullscreenBtn"><%= lang === 'ky' ? 'Толук экран' : (lang === 'ru' ? 'Полный экран' : 'Fullscreen') %></button>
+            <a class="btn btn-ghost btn-small" href="<%= movie.video_url %>" target="_blank" rel="noopener noreferrer"><%= lang === 'ky' ? 'Булакты ачуу' : (lang === 'ru' ? 'Открыть источник' : 'Open source') %></a>
+            <span style="font-size: 12px; color: #8F9296; align-self:center;"><%= lang === 'ky' ? 'HTML5 видео ойноткуч (play/pause/fullscreen).' : (lang === 'ru' ? 'HTML5 видеоплеер (play/pause/fullscreen).' : 'HTML5 video player (play/pause/fullscreen).') %></span>
+          </div>
+        <% } else { %>
+          <div class="player-shell">
+            <iframe class="watch-frame" src="<%= watchEmbedUrl || movie.video_url %>" title="<%= movie.title %>" allowfullscreen loading="lazy"></iframe>
+          </div>
+          <div class="watch-actions">
+            <a class="btn btn-outline btn-small" href="<%= movie.video_url %>" target="_blank" rel="noopener noreferrer"><%= lang === 'ky' ? 'Булакты ачуу' : (lang === 'ru' ? 'Открыть источник' : 'Open source') %></a>
+          </div>
+        <% } %>
       </div>
     </div>
   </section>
@@ -218,6 +260,30 @@
         if (location.hash === '#watch-now') {
           postJson('/api/watch-history', { movieId });
         }
+      }
+
+      // HTML5 video error fallback + fullscreen
+      const video = document.getElementById('moviePlayer');
+      const videoError = document.getElementById('videoError');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      if (video) {
+        video.addEventListener('error', () => {
+          if (videoError) videoError.style.display = 'block';
+        });
+        video.addEventListener('loadeddata', () => {
+          if (videoError) videoError.style.display = 'none';
+        });
+      }
+      if (fullscreenBtn && video) {
+        fullscreenBtn.addEventListener('click', async () => {
+          try {
+            if (video.requestFullscreen) await video.requestFullscreen();
+            else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+            else if (video.webkitRequestFullscreen) await video.webkitRequestFullscreen();
+          } catch (e) {
+            // ignore
+          }
+        });
       }
     })();
   </script>

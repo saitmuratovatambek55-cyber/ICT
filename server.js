@@ -11,6 +11,8 @@ const { db } = require('./src/db/database');
 const { seedAll, isOwnerEmail } = require('./src/db/seed');
 const SqliteSessionStore = require('./src/middleware/sqliteSessionStore');
 const { translations, t } = require('./src/i18n');
+const supabaseAuth = require('./src/services/supabaseAuth');
+const tmdb = require('./src/services/tmdb');
 
 // ---------- Seed ----------
 const seedResult = seedAll();
@@ -174,6 +176,76 @@ function sanitizeUser(row) {
   return { id: row.id, name: row.name, email: row.email, phone: row.phone, role: row.role || 'user', created_at: row.created_at };
 }
 
+async function enrichMovieWithTmdb(movie) {
+  if (!tmdb.isTmdbConfigured() || !movie) return movie;
+  // Skip if we already have a TMDB trailer key; still allow if tmdb_id missing but no key
+  if (movie.trailer_key && movie.tmdb_id) return movie;
+  try {
+    let tmdbId = movie.tmdb_id;
+    if (!tmdbId) {
+      const results = await tmdb.searchMovie(movie.title, movie.year);
+      const match = results && results[0];
+      if (match) tmdbId = match.id;
+    }
+    if (!tmdbId) return movie;
+    const details = await tmdb.getMovieDetails(tmdbId);
+    const mapped = tmdb.mapToLocalMovie(details);
+    db.prepare(`
+      UPDATE movies SET
+        tmdb_id = COALESCE(tmdb_id, @tmdb_id),
+        trailer_key = COALESCE(@trailer_key, trailer_key),
+        trailer_url = COALESCE(@trailer_url, trailer_url),
+        poster_url = CASE WHEN poster_url IS NULL OR poster_url = '' THEN @poster_url ELSE poster_url END,
+        backdrop_url = COALESCE(backdrop_url, @backdrop_url),
+        description = CASE WHEN description IS NULL OR description = '' THEN @description ELSE description END
+      WHERE id = @id
+    `).run({
+      id: movie.id,
+      tmdb_id: mapped.tmdb_id || tmdbId,
+      trailer_key: mapped.trailer_key || null,
+      trailer_url: mapped.trailer_url || null,
+      poster_url: mapped.poster_url || movie.poster_url,
+      backdrop_url: mapped.backdrop_url || null,
+      description: mapped.description || movie.description,
+    });
+    return db.prepare('SELECT * FROM movies WHERE id = ?').get(movie.id) || movie;
+  } catch (e) {
+    console.warn('[tmdb] enrich failed for movie', movie.id, e.message);
+    return movie;
+  }
+}
+
+function findOrCreateLocalUserFromSupabase({ supabaseId, email, name, phone }) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const safeName = (name || '').trim() || normalizedEmail.split('@')[0] || 'User';
+  const role = isOwnerEmail(normalizedEmail) ? 'admin' : 'user';
+
+  // 1) by supabase_id
+  if (supabaseId) {
+    const bySupabase = db.prepare('SELECT * FROM users WHERE supabase_id = ?').get(supabaseId);
+    if (bySupabase) {
+      // Keep profile fresh
+      db.prepare('UPDATE users SET name = ?, email = ?, phone = COALESCE(?, phone), role = CASE WHEN role = \'admin\' THEN \'admin\' ELSE ? END WHERE id = ?')
+        .run(safeName, normalizedEmail, phone || null, role, bySupabase.id);
+      return db.prepare('SELECT * FROM users WHERE id = ?').get(bySupabase.id);
+    }
+  }
+
+  // 2) by email (link existing local account to Supabase)
+  const byEmail = db.prepare('SELECT * FROM users WHERE email = ?').get(normalizedEmail);
+  if (byEmail) {
+    db.prepare('UPDATE users SET name = ?, supabase_id = COALESCE(?, supabase_id), phone = COALESCE(?, phone), role = CASE WHEN role = \'admin\' THEN \'admin\' ELSE ? END WHERE id = ?')
+      .run(safeName, supabaseId || null, phone || null, role, byEmail.id);
+    return db.prepare('SELECT * FROM users WHERE id = ?').get(byEmail.id);
+  }
+
+  // 3) create new local mirror row
+  const info = db.prepare(
+    'INSERT INTO users (name, email, phone, password_hash, role, supabase_id) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(safeName, normalizedEmail, phone || null, '!supabase', role, supabaseId || null);
+  return db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+}
+
 function makeRef() {
   // Human-friendly transaction reference: ASM-YYYYMMDD-XXXXXX
   const d = new Date();
@@ -223,7 +295,7 @@ app.get('/register', (req, res) => {
   res.render('welcome', { error: null, form: {}, mode: 'register' });
 });
 
-app.post('/register', (req, res) => {
+app.post('/register', async (req, res) => {
   try {
     const name = (req.body.name || '').trim();
     const email = (req.body.email || '').trim().toLowerCase();
@@ -242,10 +314,82 @@ app.post('/register', (req, res) => {
     if (!password || password.length < 6) {
       return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Сырсөз кеминде 6 белгиден турушу керек.' : (res.locals.lang==='ru' ? 'Пароль должен быть не менее 6 символов.' : 'Password must be at least 6 characters.')), form, mode: 'register' });
     }
-    if (password !== confirm) {
+    // Confirm password is optional (field removed from UI). If provided, it must match.
+    if (confirm && password !== confirm) {
       return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Сырсөздөр дал келбейт.' : (res.locals.lang==='ru' ? 'Пароли не совпадают.' : 'Passwords do not match.')), form, mode: 'register' });
     }
 
+    // --- Supabase Auth (primary when configured) ---
+    if (supabaseAuth.isSupabaseConfigured()) {
+      try {
+        const { user: sbUser, session: sbSession } = await supabaseAuth.signUp({
+          email,
+          password,
+          fullName: name,
+          phone: phone || null,
+        });
+
+        if (!sbUser) {
+          return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Аккаунт түзүү мүмкүн болбоду. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Не удалось создать аккаунт. Попробуйте снова.' : 'Could not create account. Please try again.')), form, mode: 'register' });
+        }
+
+        // Mirror to local DB for cinema relations (bookings/watchlist/history)
+        const localUser = findOrCreateLocalUserFromSupabase({
+          supabaseId: sbUser.id,
+          email,
+          name,
+          phone: phone || null,
+        });
+
+        // If email confirmation is enabled in Supabase, there may be no session.
+        if (!sbSession || !sbSession.access_token) {
+          return res.status(200).render('welcome', {
+            error: (res.locals.lang==='ky'
+              ? 'Аккаунт түзүлдү. Email почтаңызды тастыктап, анан кириңиз.'
+              : (res.locals.lang==='ru'
+                ? 'Аккаунт создан. Подтвердите email, затем войдите.'
+                : 'Account created. Please confirm your email, then sign in.')),
+            form: { email },
+            mode: 'login'
+          });
+        }
+
+        const safeUser = sanitizeUser(localUser);
+        req.session.regenerate((regenErr) => {
+          if (regenErr) console.error('Register session regenerate error:', regenErr);
+          req.session.user = safeUser;
+          req.session.supabase = {
+            access_token: sbSession.access_token,
+            refresh_token: sbSession.refresh_token || null,
+            expires_at: sbSession.expires_at || null,
+          };
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('Register session save error:', saveErr);
+              return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Аккаунт түзүлдү, бирок кирүү ишке ашкан жок. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт создан, но вход не выполнен. Пожалуйста, войдите.' : 'Account created, but sign-in failed. Please sign in.')), form: { email }, mode: 'login' });
+            }
+            return res.redirect('/');
+          });
+        });
+        return;
+      } catch (sbErr) {
+        console.error('Supabase signUp error:', sbErr.message);
+        const msg = String(sbErr.message || '').toLowerCase();
+        // Real auth errors should be shown to the user (not silently fallen back)
+        const isDuplicate = msg.includes('already') || msg.includes('exists') || msg.includes('registered');
+        const isValidation = msg.includes('password') || msg.includes('email') || msg.includes('invalid');
+        if (isDuplicate || isValidation || sbErr.status === 400 || sbErr.status === 422) {
+          const userMsg = isDuplicate
+            ? (res.locals.lang==='ky' ? 'Бул email менен аккаунт мурунтан бар. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт с таким email уже существует. Войдите.' : 'An account with this email already exists. Please sign in.'))
+            : sbErr.message;
+          return res.status(400).render('welcome', { error: userMsg, form, mode: 'register' });
+        }
+        // Network / config error: fall back to local auth so the app still works
+        console.warn('[auth] Supabase unavailable, falling back to local auth');
+      }
+    }
+
+    // --- Local auth fallback (SQLite) ---
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) {
       return res.status(409).render('welcome', { error: (res.locals.lang==='ky' ? 'Бул email менен аккаунт мурунтан бар. Кирип көрүңүз.' : (res.locals.lang==='ru' ? 'Аккаунт с таким email уже существует. Войдите.' : 'An account with this email already exists. Please sign in.')), form, mode: 'register' });
@@ -262,7 +406,6 @@ app.post('/register', (req, res) => {
     req.session.regenerate((regenErr) => {
       if (regenErr) {
         console.error('Register session regenerate error:', regenErr);
-        // Fallback: try setting on existing session
         req.session.user = safeUser;
         return req.session.save((saveErr) => {
           if (saveErr) {
@@ -287,7 +430,7 @@ app.post('/register', (req, res) => {
   }
 });
 
-app.post('/login', (req, res) => {
+app.post('/login', async (req, res) => {
   try {
     const email = (req.body.email || '').trim().toLowerCase();
     const password = req.body.password || '';
@@ -297,6 +440,61 @@ app.post('/login', (req, res) => {
       return res.status(400).render('welcome', { error: (res.locals.lang==='ky' ? 'Email жана сырсөздү жазыңыз.' : (res.locals.lang==='ru' ? 'Введите email и пароль.' : 'Please enter your email and password.')), form, mode: 'login' });
     }
 
+    // --- Supabase Auth (primary when configured) ---
+    if (supabaseAuth.isSupabaseConfigured()) {
+      try {
+        const { user: sbUser, session: sbSession } = await supabaseAuth.signInWithPassword({ email, password });
+        if (!sbUser || !sbSession) {
+          return res.status(401).render('welcome', { error: (res.locals.lang==='ky' ? 'Email же сырсөз туура эмес.' : (res.locals.lang==='ru' ? 'Неверный email или пароль.' : 'Incorrect email or password.')), form, mode: 'login' });
+        }
+
+        const localUser = findOrCreateLocalUserFromSupabase({
+          supabaseId: sbUser.id,
+          email: sbUser.email || email,
+          name: (sbUser.user_metadata && (sbUser.user_metadata.full_name || sbUser.user_metadata.name)) || email.split('@')[0],
+          phone: (sbUser.user_metadata && sbUser.user_metadata.phone) || null,
+        });
+
+        // Auto-promote owner
+        if (isOwnerEmail(email) && localUser.role !== 'admin') {
+          db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(localUser.id);
+          localUser.role = 'admin';
+        }
+
+        const safeUser = sanitizeUser(localUser);
+        req.session.regenerate((regenErr) => {
+          if (regenErr) console.error('Login session regenerate error:', regenErr);
+          req.session.user = safeUser;
+          req.session.supabase = {
+            access_token: sbSession.access_token,
+            refresh_token: sbSession.refresh_token || null,
+            expires_at: sbSession.expires_at || null,
+          };
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('Login session save error:', saveErr);
+              return res.status(500).render('welcome', { error: (res.locals.lang==='ky' ? 'Сессия башталбады. Кайра аракет кылыңыз.' : (res.locals.lang==='ru' ? 'Не удалось начать сессию. Попробуйте снова.' : 'Could not start your session. Please try again.')), form, mode: 'login' });
+            }
+            return res.redirect('/');
+          });
+        });
+        return;
+      } catch (sbErr) {
+        console.error('Supabase signIn error:', sbErr.message);
+        const msg = String(sbErr.message || '').toLowerCase();
+        const isAuthError = sbErr.status === 400 || sbErr.status === 401 || msg.includes('invalid') || msg.includes('credentials') || msg.includes('password') || msg.includes('email not confirmed');
+        if (isAuthError) {
+          const userMsg = msg.includes('email not confirmed')
+            ? (res.locals.lang==='ky' ? 'Email тастыктала элек. Почтаңызды текшериңиз.' : (res.locals.lang==='ru' ? 'Email не подтверждён. Проверьте почту.' : 'Email is not confirmed. Please check your inbox.'))
+            : (res.locals.lang==='ky' ? 'Email же сырсөз туура эмес.' : (res.locals.lang==='ru' ? 'Неверный email или пароль.' : 'Incorrect email or password.'));
+          return res.status(401).render('welcome', { error: userMsg, form, mode: 'login' });
+        }
+        // Network/config error: fall back to local auth
+        console.warn('[auth] Supabase unavailable, falling back to local auth');
+      }
+    }
+
+    // --- Local auth fallback (SQLite) ---
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user || !bcrypt.compareSync(password, user.password_hash)) {
       return res.status(401).render('welcome', { error: (res.locals.lang==='ky' ? 'Email же сырсөз туура эмес.' : (res.locals.lang==='ru' ? 'Неверный email или пароль.' : 'Incorrect email or password.')), form, mode: 'login' });
@@ -312,7 +510,6 @@ app.post('/login', (req, res) => {
     req.session.regenerate((regenErr) => {
       if (regenErr) {
         console.error('Login session regenerate error:', regenErr);
-        // Fallback: try setting on existing session
         req.session.user = safeUser;
         return req.session.save((saveErr) => {
           if (saveErr) {
@@ -337,7 +534,15 @@ app.post('/login', (req, res) => {
   }
 });
 
-app.post('/logout', (req, res) => {
+app.post('/logout', async (req, res) => {
+  try {
+    const sbToken = req.session && req.session.supabase && req.session.supabase.access_token;
+    if (sbToken && supabaseAuth.isSupabaseConfigured()) {
+      await supabaseAuth.signOut(sbToken);
+    }
+  } catch (e) {
+    console.warn('Supabase signOut warning:', e.message);
+  }
   req.session.destroy(() => {
     res.clearCookie('asman.sid');
     res.redirect('/welcome');
@@ -393,10 +598,39 @@ app.get('/movies', (req, res) => {
   res.render('movies', { movies, filter, q, genre, genres });
 });
 
-app.get('/movies/:id', (req, res) => {
+function extractYoutubeKey(url) {
+  if (!url) return null;
+  const s = String(url).trim();
+  // already an embed
+  let m = s.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
+  if (m) return m[1];
+  m = s.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+  if (m) return m[1];
+  m = s.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+  if (m) return m[1];
+  return null;
+}
+
+function youtubeEmbedUrl(keyOrUrl) {
+  if (!keyOrUrl) return null;
+  const key = extractYoutubeKey(keyOrUrl) || (/^[a-zA-Z0-9_-]{6,}$/.test(String(keyOrUrl)) ? String(keyOrUrl) : null);
+  if (!key) return null;
+  return `https://www.youtube.com/embed/${key}?rel=0&modestbranding=1&playsinline=1`;
+}
+
+function isDirectVideoUrl(url) {
+  if (!url) return false;
+  const s = String(url).toLowerCase();
+  return s.includes('.mp4') || s.includes('.m3u8') || s.includes('.webm') || s.includes('/download/');
+}
+
+app.get('/movies/:id', async (req, res) => {
   cleanupExpiredPendingBookings();
-  const movie = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
+  let movie = db.prepare('SELECT * FROM movies WHERE id = ?').get(req.params.id);
   if (!movie) return res.status(404).render('404', { message: 'Movie not found.' });
+
+  // Enrich with TMDB when configured (best-effort)
+  movie = await enrichMovieWithTmdb(movie);
 
   const today = res.locals.today;
   const showtimes = db.prepare(`
@@ -419,7 +653,11 @@ app.get('/movies/:id', (req, res) => {
     inWatchlist = !!db.prepare('SELECT 1 FROM watchlist WHERE user_id = ? AND movie_id = ?').get(req.session.user.id, movie.id);
   }
 
-  res.render('movie', { movie, byDate, showtimes, inWatchlist });
+  const trailerEmbed = youtubeEmbedUrl(movie.trailer_key) || youtubeEmbedUrl(movie.trailer_url);
+  const watchIsDirectVideo = isDirectVideoUrl(movie.video_url);
+  const watchEmbedUrl = (!watchIsDirectVideo && movie.video_url) ? movie.video_url : null;
+
+  res.render('movie', { movie, byDate, showtimes, inWatchlist, trailerEmbed, watchIsDirectVideo, watchEmbedUrl });
 });
 
 function safeJson(str, fallback) {
